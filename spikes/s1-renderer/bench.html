@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1: render times</title>
+<link rel="icon" href="data:,">
+<!--
+  Spike S1. Times both notation libraries on the device this page is opened on.
+
+    bench.html[?lib=verovio|osmd][&n=20]
+
+  Serve the repository root (npm run serve) after `npm install` in this folder. On a tablet:
+  HOST=0.0.0.0 npm run serve on the laptop, then http://<laptop's address>:8000/spikes/s1-renderer/bench.html
+  (plain http is enough here: nothing on this page needs a secure context).
+-->
+<style>
+  body { margin: 24px; background: #F3EEE3; color: #1B1815; font: 16px/1.4 Georgia, serif; }
+  table { border-collapse: collapse; margin: 12px 0 24px; }
+  th, td { padding: 4px 14px 4px 0; text-align: right; border-bottom: 1px solid #CBC2AF; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  #stage { position: absolute; left: -10000px; top: 0; } /* laid out and drawn, out of sight */
+  #status { color: #5E574D; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>Render times</h1>
+<p id="status">Starting…</p>
+<div id="out"></div>
+<div id="stage"></div>
+<script type="module" src="bench.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>S3: tablet checklist</title>
+<link rel="icon" href="data:,">
+<!--
+  Spike S3. What works on this tablet, and how fast. Open it in Safari on the tablet, from
+  the hosted address (https), read the table, press the buttons, press Copy, and keep the text.
+
+  The first block below is plain old JavaScript on purpose: it has to say something on a
+  browser that cannot run the rest. Everything else is checks.js (ES modules).
+-->
+<style>
+  :root { --paper: #F3EEE3; --ink: #1B1815; --soft: #5E574D; --rule: #CBC2AF; --good: #2F6B3A; --warn: #8A5A00; --bad: #9B2C1F; }
+  body { margin: 0 auto; padding: 20px max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); max-width: 900px; background: var(--paper); color: var(--ink); font: 18px/1.45 Georgia, serif; -webkit-text-size-adjust: 100%; }
+  h1 { font-size: 30px; margin: 0; font-weight: normal; }
+  h2 { font-size: 20px; margin: 26px 0 8px; font-weight: normal; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+  p { margin: 6px 0; }
+  .soft { color: var(--soft); font-style: italic; }
+  button { font: inherit; padding: 8px 18px; min-height: 48px; background: var(--ink); color: var(--paper); border: 0; border-radius: 3px; margin: 0 6px 6px 0; }
+  button.plain { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  button:disabled { opacity: 0.35; }
+  a { color: var(--ink); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 12px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  th { font-weight: normal; color: var(--soft); width: 170px; }
+  td.mark { width: 28px; padding-right: 4px; font-weight: bold; }
+  .ok { color: var(--good); } .warn { color: var(--warn); } .fail { color: var(--bad); } .info { color: var(--soft); }
+  pre { font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; background: #fff; border: 1px solid var(--rule); padding: 8px; overflow-x: auto; white-space: pre; min-height: 60px; }
+  #stage0 { padding: 10px 14px; background: #fff; border: 1px solid var(--rule); }
+  .out { margin: 6px 0 10px; font-size: 15px; color: var(--soft); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Tablet checklist</h1>
+<p class="soft">Spike S3. What works on this tablet, and how fast. Nothing here is sent anywhere.</p>
+
+<div id="stage0">Starting…</div>
+<script nomodule>
+  document.getElementById('stage0').innerHTML += '<p><b>This browser cannot run the rest of the page</b> (it has no ES modules, which arrived with Safari 11). The app would not run on it either.</p>';
+</script>
+<script>
+  // Plain ES5 on purpose: no let, const, arrows or template strings.
+  (function () {
+    var ua = navigator.userAgent;
+    var safari = /Version\/(\d+)[._](\d+)/.exec(ua);
+    var phone = /CPU (?:iPhone )?OS (\d+)[_.](\d+)/.exec(ua);
+    var ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var lines = [];
+    lines.push('<b>' + (ipad ? 'An iPad' : /iPhone/.test(ua) ? 'An iPhone' : 'Not an iPad') + '</b>' +
+      (safari ? ', Safari ' + safari[1] + '.' + safari[2] : phone ? ', iOS ' + phone[1] + '.' + phone[2] : ''));
+    if (ipad && safari) lines.push('On an iPad Safari\'s number is the iPadOS number: <b>iPadOS ' + safari[1] + '.' + safari[2] + '</b> (not the case in another browser, or if "Request Desktop Website" fakes it).');
+    lines.push('<span class="soft">' + ua.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>');
+    lines.push('ES modules: ' + ('noModule' in document.createElement('script') ? 'yes' : '<b>no</b>'));
+    document.getElementById('stage0').innerHTML = '<p>' + lines.join('</p><p>') + '</p>';
+    window.__stage0 = { ua: ua, safari: safari ? safari[1] + '.' + safari[2] : null, ipad: ipad, modules: 'noModule' in document.createElement('script') };
+  }());
+</script>
+
+<h2>What the browser has</h2>
+<p class="soft" id="auto-note">Running the checks…</p>
+<table id="checks"></table>
+
+<h2>Tests that need you</h2>
+<p><b>Sound.</b> Five seconds of the microphone: what the tablet hands the page, and how regularly.</p>
+<p><button id="mic">Test the microphone</button></p>
+<div class="out" id="out-mic"></div>
+
+<p><b>Computing.</b> The listening test's scoring (slates, alignment, the app's detector, strict and lenient) on a recording made inside the page. It takes from a few seconds to a minute.</p>
+<p><button id="bench">Time the detector</button></p>
+<div class="out" id="out-bench"></div>
+
+<p><b>Screen.</b> Does the page keep the screen on? Set <i>Settings › Display &amp; Brightness › Auto-Lock</i> to 2 minutes, press a button below, put the tablet down and do not touch it for 4 minutes. A timer ticks once a second; if the screen went to sleep the timer stops, and the gap shows when you wake it.</p>
+<p><button id="awake-app">The app's choice</button> <button id="awake-lock" class="plain">Wake lock</button> <button id="awake-video" class="plain">Silent video</button> <button id="awake-stop" class="plain" disabled>Stop</button></p>
+<div class="out" id="out-awake"></div>
+
+<p><b>Storage.</b> Whether the browser lets the page keep its files. Safari can drop a site's data after seven days without a visit; an app on the Home Screen is exempt. The marker below is written on the first visit; open this page again in a week.</p>
+<p><button id="persist" class="plain">Ask for persistent storage</button></p>
+<div class="out" id="out-storage"></div>
+
+<p><b>Engraving.</b> Verovio, the library that draws the music, loaded here and timed on the two test pieces. The first number is the cold start: 7.4 MB of WebAssembly to compile.</p>
+<p><a href="../s1-renderer/bench.html?lib=verovio&amp;n=10">Open the engraving bench</a> <span class="soft">(opens in this tab; come back with the back button)</span></p>
+
+<h2>Report</h2>
+<p><button id="copy" class="plain">Copy</button> <button id="share" class="plain">Share</button> <a href="listen.html">The listening test</a></p>
+<pre id="report"></pre>
+
+<script type="module" src="checks.js"></script>
+</body>
+</html>

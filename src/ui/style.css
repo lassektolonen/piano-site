@@ -1,0 +1,1983 @@
+/*
+ * The paper shell. Design language, tokens and layouts: docs/UI.md.
+ *
+ * The three layouts are selected by `data-layout` on <html>, which src/ui/layout.js sets, and
+ * not by media queries, so the stylesheet and the script always agree on the layout in use.
+ * Sizes are in px as in the sketches; the notation scales itself to the room it is given.
+ */
+
+/* ── Type (docs/UI.md §2) ───────────────────────────────────────────────── */
+
+/*
+ * Old Standard TT, OFL-1.1: regular, italic and bold, as Latin and Latin Extended subsets
+ * (lib/fonts/old-standard-tt/README.md). A browser fetches a file only when the page uses a
+ * character in its range. There is no bold italic; the design does not use one.
+ */
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-ext-400-italic.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-400-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Tokens (docs/UI.md §2) ─────────────────────────────────────────────── */
+
+:root {
+  --paper: #F4EDDA;
+  --desk: #E8DFCB;
+  --ink: #1B1815;
+  --graphite: #5E574D;
+  --played: #7F776B;
+  --rule: #CCC2AA;
+  --red: #9E2B1E;
+  --wash: #E6D2A0;
+  --wash-opacity: 0.62;
+  /* The cover's cloth (.cover). The cover is the same on every paper. */
+  --cloth: #5A231B;
+
+  /* Old Standard TT is the face of the design, vendored in /lib/fonts; the rest are fallbacks. */
+  --serif: 'Old Standard TT', 'Crimson Text', 'Century Schoolbook', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+
+  --text: 17px;
+  --text-small: 14px;
+  --text-label: 12px;
+  --text-title: 27px;
+  --touch: 44px;
+
+  color-scheme: light;
+}
+
+:root[data-paper='white'] {
+  --paper: #FBFAF7;
+  --desk: #EDEBE6;
+  --rule: #D2CEC5;
+  --wash: #EBDDB6;
+}
+
+:root[data-paper='night'] {
+  --paper: #1C1917;
+  --desk: #131110;
+  --ink: #E8E1D2;
+  --graphite: #ADA495;
+  --played: #8A8275;
+  --rule: #3B362F;
+  --red: #E0816F;
+  --wash: #4B4027;
+  color-scheme: dark;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--text);
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* A control is a word, not a box (docs/UI.md §1). */
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--graphite);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    color: var(--red);
+  }
+}
+
+/* A strip of the paper's colour, fixed to the top edge of the window, over everything, the
+   cover included, and touched by nothing. An app on the Home Screen of iOS and iPadOS 26 or
+   later lays a blur over the top of the page, where the status bar is, and it reaches down into
+   the top row. WebKit leaves the blur off where it finds, 4 px under the middle of the top edge,
+   something fixed, nearly as wide as the window, more than 10 px high and of one solid colour:
+   it then paints the status bar's strip in that colour. It looks there only until the first
+   touch or key after the page is loaded, and keeps what it found while that element is still
+   drawn. The strip is therefore what it finds while the cover is up: the cover is gone after
+   the first touch, and had it been found, the blur would come back with its going. The paper's
+   own colour over the paper shows nothing; over the cover it is a band of paper as high as the
+   status bar. Untested on device. */
+.top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 102;
+  height: max(12px, env(safe-area-inset-top));
+  background-color: var(--paper);
+  pointer-events: none;
+}
+
+/* ── The cover (src/ui/cover.js) ────────────────────────────────────────── */
+
+/* Cloth over the whole screen, the status bar's strip included, with the title page on a
+   pasted label. It does not follow the paper: it is the outside of the book, and the iPad's
+   launch image, which is a picture of it, cannot know the paper chosen. Its colours are its
+   own for that reason. The label stands a little above the middle, as on a bound edition. */
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 14vh;
+  background-color: var(--cloth);
+  /* The weave: fine light lines across, darker ones down. */
+  background-image:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 2px);
+  font-family: var(--serif);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.cover[hidden] {
+  display: none;
+}
+
+/* It turns away to the left, as a cover is opened, and the page is under it. */
+.cover.leaving {
+  transform: translateX(-100%);
+  transition: transform var(--cover-turn-ms, 320ms) cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.cover-label {
+  padding: 9px;
+  background: #F4EDDA;
+  color: #1B1815;
+}
+
+.cover-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 44px 34px;
+  border: 3px double #1B1815;
+}
+
+.cover-fermata {
+  display: block;
+  fill: #1B1815;
+}
+
+.cover-name {
+  margin: 22px 0 0;
+  /* The tracking adds a gap after the last letter; the padding keeps the word centred. */
+  padding-left: 0.3em;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.cover-rule {
+  width: 150px;
+  height: 3px;
+  margin: 26px 0 18px;
+  border-top: 1px solid #1B1815;
+  border-bottom: 1px solid #1B1815;
+}
+
+.cover-sub {
+  margin: 0;
+  font-size: 18px;
+  font-style: italic;
+  color: #5E574D;
+}
+
+/* A narrow window: the name a size smaller, so the label keeps its margins of cloth. */
+@media (max-width: 640px) {
+  .cover-name {
+    font-size: 26px;
+  }
+
+  .cover-frame {
+    padding: 30px 26px 26px;
+  }
+}
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.label,
+.label-link,
+.front h2 {
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+
+.label {
+  font-size: 11.5px;
+}
+
+.label-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+
+.link,
+.choices button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.link {
+  min-height: var(--touch);
+}
+
+.ico {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Running head (Contents, Settings) ──────────────────────────────────── */
+
+.running-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 56px;
+  padding: 0 30px;
+}
+
+/* ── The foot of the score: one row (docs/UI.md §3) ─────────────────────── */
+
+/* The keyboard strip and the foot are one block at the bottom of the page: paper of their own,
+   over the music, so that a size being tried with two fingers never shows through them. */
+.base {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+}
+
+/* The words that begin, stop and restart at the left, the page number with its arrows at the
+   right; between them a line that is there only while a run has something to say. */
+.foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  height: 50px;
+  padding: 0 0 0 22px;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.transport .label-link {
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.transport .halt,
+.transport [data-on] .go {
+  display: none;
+}
+
+.transport [data-on] .halt {
+  display: inline;
+}
+
+/* What a run says of itself: the bar counted in, the passes of a loop, how it went. Two lines
+   at most, where the page is narrow. */
+.foot-note {
+  min-width: 0;
+  max-height: 2.4em;
+  overflow: hidden;
+  text-align: center;
+  font-size: var(--text-small);
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--graphite);
+}
+
+/* The review of a run in free mode says more: three lines, which the foot still holds. */
+.foot[data-run='through'] .foot-note {
+  max-height: 3.45em;
+  line-height: 1.15;
+}
+
+/* An input that was refused or failed is said here, in red pencil: a touch leads to Settings. */
+#input-trouble {
+  color: var(--red);
+  font-style: italic;
+}
+
+.pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  /* The arrow's own box reaches further than its stroke: the stroke ends where the staves end. */
+  margin-right: -16px;
+  font-size: 15px;
+  font-style: normal;
+  color: var(--ink);
+}
+
+.front .pager {
+  margin-right: 0;
+}
+
+/* Contents keeps a foot of its own: its page number, in the middle. */
+.front .foot {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  height: 46px;
+  padding: 0 30px;
+}
+
+.turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  color: var(--graphite);
+}
+
+/* ── The page ───────────────────────────────────────────────────────────── */
+
+.desk {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.page {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 46px 0 24px;
+  /* What goes over the paper's edge is cut there: a page on its way out, a size being tried. */
+  overflow: hidden;
+}
+
+/* Fingers on the score turn the page and size the notation (src/ui/touch.js): the browser
+   keeps its own scrolling and zooming off this view. A touch on a control is still a touch. */
+.practice {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* The top row: the tempo where a tempo mark stands, the title, and the one word that leads
+   away from the score. The tempo and the title are controls that do not look like controls
+   (a touch on the tempo changes it, a touch on the title opens Contents): the pointer does
+   not change over them and they take no colour. */
+.top {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: 16px;
+  align-items: center;
+  height: 54px;
+  padding: 0 0 0 22px;
+}
+
+.top-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.top-right .label-link {
+  justify-content: flex-end;
+}
+
+.tempo-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 0 10px;
+  cursor: default;
+}
+
+.tempo-mark strong {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.title button {
+  max-width: 100%;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  /* The tracking adds a gap after the last letter; the padding keeps the word centred. */
+  padding-left: 0.24em;
+  overflow: hidden;
+  letter-spacing: 0.24em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .top .tempo-mark:not(:disabled):hover,
+  .top .title button:not(:disabled):hover {
+    color: inherit;
+  }
+}
+
+/* The slip under the tempo: a step slower, the tempo, a step faster. A piece of paper with a
+   hairline round it, laid on the page; it is there until the page is touched elsewhere. */
+.tempo-slip {
+  position: absolute;
+  z-index: 3;
+  top: 50px;
+  left: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 14px 12px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.tempo-slip .tempo {
+  margin: 0;
+}
+
+/* On the slip, after a review in free mode: the tempo of the run, taken for a run in time. */
+.tempo-slip .tempo-use {
+  font-style: italic;
+}
+
+/* The slip of fingers over a key of the strip: the five fingers, the one the key has now
+   underlined, and under them the way back for a finger that was set. Laid on the page like the
+   tempo's slip; its place is set by the app, over the key. */
+.finger-slip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 10px 4px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.finger-slip .choices {
+  margin: 0;
+}
+
+.finger-slip .choices button {
+  font-size: 1.15rem;
+}
+
+.finger-slip .link {
+  font-style: italic;
+}
+
+/* The notation fills this box and takes its size from it; the box never grows with its content.
+   What the renderer draws past the end of a line (a slur that goes on, words over the last bar)
+   is not cut off: it stands in the page's margin. */
+.systems {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  row-gap: 0;
+}
+
+/* The keyboard strip (docs/UI.md §4, src/ui/keyboard.js): drawn in lines under the systems,
+   as wide as the music. It takes its height from the page; the music is laid out for the rest. */
+.keyboard {
+  /* Its height is set by its drawing (src/ui/keyboard.js); the room around it is added to that. */
+  box-sizing: content-box;
+  margin: 0 0 0 22px;
+  padding: 10px 0 6px;
+}
+
+.keyboard svg {
+  display: block;
+}
+
+.keyboard .whites {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1;
+}
+
+.keyboard .black {
+  fill: var(--ink);
+}
+
+.keyboard .name {
+  fill: var(--graphite);
+  font-style: italic;
+}
+
+/* A key to strike next is coloured as a whole: the wash that lies behind the notes where the
+   music waits; on a black key the red, dark on the ink. A white key that is down is a little
+   darker, the same for as long as it is down; a black key has the one colour, to strike or
+   down. The colour lies under the lines between the keys, and a black key keeps a rim of ink
+   (src/ui/keyboard.js): a coloured key keeps its edges. */
+.keyboard .tint {
+  fill: var(--wash);
+}
+
+/* A browser without `color-mix` draws a key that is down like a key to strike, and a black key in the plain red. */
+.keyboard .tint.on-black {
+  fill: var(--red);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .keyboard .tint.down {
+    fill: color-mix(in srgb, var(--wash) 86%, var(--red));
+  }
+
+  .keyboard .tint.on-black {
+    fill: color-mix(in srgb, var(--red) 55%, var(--ink));
+  }
+}
+
+/* On the Night paper the ink is light, and black keys filled with it would outshine
+   everything the strip says: there a black key is drawn by its edge only, like a white key,
+   and is coloured, hatched and crossed as a white key is. */
+:root[data-paper='night'] .keyboard .black {
+  fill: var(--paper);
+  stroke: var(--graphite);
+  stroke-width: 1;
+}
+
+:root[data-paper='night'] .keyboard .tint.on-black {
+  fill: var(--wash);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root[data-paper='night'] .keyboard .tint.down.on-black {
+    fill: color-mix(in srgb, var(--wash) 86%, var(--red));
+  }
+}
+
+:root[data-paper='night'] .keyboard .hatch.on-black {
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+:root[data-paper='night'] .keyboard .wrong.on-black .ground {
+  fill: var(--paper);
+}
+
+:root[data-paper='night'] .keyboard .wrong.on-black .cross {
+  stroke: var(--graphite);
+}
+
+/* The row of fingers over the keys. A hand is a line over its five fingers, its ends turned
+   down, and a ring where a finger rests: in graphite, which on the strip is the colour of
+   nothing to strike. A finger that takes a key is a dot over that key: an edge, and the
+   finger's number; filled, with the number in the paper's colour, for a key of the step the
+   music is at, and open, with the number in the dot's colour, for a key kept down from an
+   earlier one. */
+.keyboard .hand {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+  stroke-opacity: 0.7;
+}
+
+.keyboard .rest {
+  fill: var(--paper);
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+}
+
+.keyboard .key .ground {
+  fill: var(--paper);
+}
+
+.keyboard .dot {
+  fill: var(--red);
+}
+
+.keyboard .rim {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.5;
+}
+
+.keyboard .finger {
+  fill: var(--paper);
+  font-weight: 700;
+}
+
+.keyboard .kept .dot {
+  opacity: 0;
+}
+
+.keyboard .kept .finger {
+  fill: var(--red);
+}
+
+/* A finger that was worked out for the note, not printed in the score: its number leans. */
+.keyboard .finger.suggested {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* A key struck that the music did not ask for: pencil lines across the key and a cross on it,
+   in graphite; on a black key in the paper's colour. The cross stands on a ground of the key's
+   own colour, clear of the lines. Beyond an end of the strip: a cross and an arrowhead at that end. */
+.keyboard .hatch {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+  stroke-opacity: 0.5;
+}
+
+.keyboard .hatch.on-black {
+  stroke: var(--paper);
+  stroke-width: 0.9;
+}
+
+.keyboard .wrong .ground {
+  fill: var(--paper);
+}
+
+.keyboard .wrong.on-black .ground {
+  fill: var(--ink);
+}
+
+.keyboard .wrong .cross,
+.keyboard .wrong .arrow {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.keyboard .wrong .arrow {
+  stroke-width: 1.5;
+}
+
+.keyboard .wrong.on-black .cross {
+  stroke: var(--paper);
+}
+
+/* How a finger's dot lives (src/ui/keys.js says when; the times are written on the dot). It
+   leaves quickly, fading for the first part and gone for the rest, and what follows on the
+   same key is there at once; a dot that must wait for the one before it is out of sight until
+   then. The colour of a key that is down comes and leaves by the same two (`key-waits`,
+   `key-lifts`). Not put away for a reader who asked for less motion: it is what the dots
+   say. */
+@keyframes key-lifts {
+  0% {
+    opacity: 1;
+  }
+
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes key-waits {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
+/* A wrong key's mark once the key is let go: it fades evenly. */
+@keyframes wrong-leaves {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── Controls: words, of which the chosen one is underlined ─────────────── */
+
+.choices {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -5px;
+}
+
+.choices.wrap {
+  flex-wrap: wrap;
+}
+
+.choices > span {
+  color: var(--graphite);
+}
+
+.choices button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 5px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--graphite);
+}
+
+.choices button[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.tempo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -16px;
+}
+
+.tempo-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+}
+
+.tempo-value {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 62px;
+  justify-content: center;
+}
+
+/* Loop: its two bars beside the choice, each between a step down and a step up, like the tempo. */
+.loop-bars {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.loop .loop-bars {
+  flex-basis: 100%;
+  margin-left: -16px;
+}
+
+.loop .loop-bars .stepper {
+  margin-left: 0;
+}
+
+.loop .stepper-value {
+  white-space: nowrap;
+}
+
+.loop .stepper-value em {
+  color: var(--graphite);
+}
+
+/* ── Tablet portrait ────────────────────────────────────────────────────── */
+
+:root[data-layout='tablet-portrait'] .page {
+  padding: 4px 42px 0 22px;
+}
+
+:root[data-layout='tablet-portrait'] .title {
+  font-size: 22px;
+}
+
+:root[data-layout='tablet-portrait'] .transport {
+  gap: 18px;
+}
+
+:root[data-layout='tablet-portrait'] .foot {
+  column-gap: 14px;
+}
+
+/* ── Laptop: the page lies on a desk ────────────────────────────────────── */
+
+:root[data-layout='laptop'] body {
+  background: var(--desk);
+}
+
+/* On the desk there is no status bar to keep clear, and the strip would lie across the desk. */
+:root[data-layout='laptop'] .top-edge {
+  display: none;
+}
+
+:root[data-layout='laptop'] .running-head {
+  padding: 0 34px;
+}
+
+/* The sheet takes the window's width up to `--sheet`, with the desk seen at both sides: wider
+   than it is high on an ordinary laptop screen, as a tablet held sideways is. */
+:root[data-layout='laptop'] .desk {
+  grid-template-columns: minmax(40px, 1fr) minmax(0, var(--sheet, 1320px)) minmax(40px, 1fr);
+}
+
+/* The sheet has edges here, and runs from the top of the window to its foot. */
+:root[data-layout='laptop'] .page {
+  grid-column: 2;
+  padding: 6px 50px 4px 28px;
+  background: var(--paper);
+  border: solid var(--rule);
+  border-width: 0 1px;
+}
+
+/* ── Contents and Settings: the same typography, each set as a page of its own ── */
+
+.front {
+  background: var(--paper);
+}
+
+.front-body {
+  /* Positioned, so that what is laid out of sight in a long list (the file field) scrolls with
+     the list and does not make the whole document longer than the window. */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 0 76px 24px;
+}
+
+.front-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.front-title h1 {
+  margin: 0;
+  padding-left: 0.3em;
+  font-size: var(--text-title);
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+/* The menu: Contents, Progress and Settings are three pages under one head. Their
+   three titles stand at the top of each; the page shown has the title's ink and the double
+   rule under it, the two others are in graphite and lead to their pages. */
+.front-title.menu {
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0 44px;
+}
+
+.front-title.menu h1,
+.menu-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 0 0 0.3em;
+  font-size: var(--text-title);
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.menu-word {
+  color: var(--graphite);
+}
+
+.front-title.menu h1::after {
+  content: '';
+  width: 64px;
+  height: 3px;
+  margin: 14px 0.3em 0 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+:root[data-layout='tablet-portrait'] .front-title.menu {
+  gap: 0 26px;
+  --text-title: 22px;
+}
+
+.double-rule {
+  width: 64px;
+  height: 3px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+:root[data-layout='tablet-portrait'] .front-body {
+  padding: 0 44px 24px;
+}
+
+.front h2 {
+  margin: 0;
+  padding: 0 0 6px;
+}
+
+.settings h2,
+.section-head {
+  border-bottom: 1px solid var(--rule);
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 72px;
+  align-items: start;
+}
+
+/* A column holds its sections one under the other. */
+.settings-columns .column {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+:root[data-layout='tablet-portrait'] .settings-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* In one column the sections stand in the order of their use: what is chosen often first,
+   then Data, then the ways on to other pages. */
+:root[data-layout='tablet-portrait'] .settings-columns .column {
+  display: contents;
+}
+
+:root[data-layout='tablet-portrait'] .settings-columns .data {
+  order: 1;
+}
+
+:root[data-layout='tablet-portrait'] .settings-columns .further {
+  order: 2;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  min-height: 46px;
+}
+
+.row-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* A value with a step down and a step up, like the tempo in the margin. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -16px;
+}
+
+.stepper-value {
+  min-width: 62px;
+  text-align: center;
+}
+
+/* A row with a line of its own under the choice: what is said of the choice. */
+.row.noted .row-value {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  row-gap: 0;
+}
+
+.row.noted .note {
+  flex-basis: 100%;
+  padding-bottom: 10px;
+}
+
+.row.noted .note:empty {
+  display: none;
+}
+
+/* The piano's tuning: its value, then what can be done with it; while it is measured, a
+   picture of the keys with the key to play marked (src/ui/key-picture.js). */
+.tuning-value {
+  min-width: 62px;
+}
+
+.key-picture {
+  flex-basis: 100%;
+  padding: 4px 0 8px;
+}
+
+.key-picture svg {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+
+.key-picture .white {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.6;
+}
+
+.key-picture .black {
+  fill: var(--ink);
+}
+
+/* On the Night paper by its edge only, as on the keyboard strip. */
+:root[data-paper='night'] .key-picture .black {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 0.6;
+}
+
+.key-picture .marked {
+  fill: var(--red);
+  stroke: var(--red);
+}
+
+/* Where there is nothing to choose (no cable: the iPad) the line stands alone, level with its label. */
+#settings-plays[hidden] + #plays-note {
+  padding-bottom: 0;
+}
+
+/* The tempo in Settings is the metronome mark between its two steps. */
+.stepper-value.tempo-value {
+  display: flex;
+}
+
+/* The way on to the technical page: a word with an arrow, and what lies behind it. */
+.further {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+}
+
+/* Data: things done, not chosen, so each is a word underlined like a link; what came of it
+   is said in a sentence under the section, at the size of the page's text. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 22px;
+}
+
+/* A short word (*Clear*) is still a target of the size of a fingertip. */
+.actions .link {
+  min-width: var(--touch);
+  text-align: left;
+}
+
+/* The question before the records are cleared has a line of its own, its two answers under it. */
+#records-ask {
+  flex-basis: 100%;
+  padding-top: 11px;
+}
+
+.data-message {
+  margin: 0;
+  padding: 6px 0 0;
+}
+
+.data-message:empty {
+  display: none;
+}
+
+/* A row whose value runs over several lines keeps its label at the top. */
+.row.top-aligned {
+  align-items: start;
+}
+
+.row.top-aligned > :first-child {
+  padding-top: 12px;
+}
+
+.credits {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.credits li + li {
+  margin-top: 6px;
+}
+
+#settings-run-save {
+  white-space: nowrap;
+}
+
+/* The level of the sound that comes in (the technical page): a hairline that is drawn out as
+   far as the sound is loud, from a tick at its left end. In red pencil while the input clips. */
+.level {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 9px;
+  border-left: 1px solid currentColor;
+  color: var(--graphite);
+  /* Beside the words it belongs to, not at the row's far end. */
+  margin: 0 auto 0 14px;
+}
+
+.level[hidden] {
+  display: none;
+}
+
+.level i {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(var(--level, 0));
+  transform-origin: left;
+}
+
+.level[data-clips] {
+  color: var(--red);
+}
+
+#latency-play {
+  white-space: nowrap;
+  min-width: 44px;
+}
+
+.status-text {
+  font-size: 14.5px;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+/* ── Contents: the pieces, as a contents page lists them (docs/UI.md §3) ── */
+
+/* A column of its own in the middle of a wide page: a leader of dots across a whole laptop
+   screen does not lead the eye. */
+.contents .front-body,
+.progress .front-body {
+  gap: 30px;
+  padding-left: max(76px, (100% - 760px) / 2);
+  padding-right: max(76px, (100% - 760px) / 2);
+}
+
+:root[data-layout='tablet-portrait'] .contents .front-body,
+:root[data-layout='tablet-portrait'] .progress .front-body {
+  padding-left: 64px;
+  padding-right: 64px;
+}
+
+/* The heading of a section, with a word at its end that acts on the section. */
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 26px;
+}
+
+.section-head .label-link {
+  justify-content: flex-end;
+  margin: -14px 0 -9px;
+}
+
+.pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* One piece: title, composer, a leader of dots, and what there is to say of it. The whole
+   line is the control. */
+.piece {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0 0;
+}
+
+.piece-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 19px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The piece on the page is the chosen one: underlined, like every chosen word. */
+.piece[aria-current='true'] .piece-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.piece-composer,
+.piece-note,
+.pieces-empty,
+.add-note,
+.contents-message,
+.remarks {
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.piece-composer {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.leader {
+  flex: 1;
+  min-width: 24px;
+  border-bottom: 1px dotted var(--graphite);
+  transform: translateY(-4px);
+}
+
+.piece-note {
+  flex: none;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* In the first levels a piece says what is new in it, on a line of its own under the title. */
+.piece:has(.piece-teaches) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.piece-teaches {
+  flex: 0 0 100%;
+  padding: 1px 0 3px 22px;
+  font-size: 14.5px;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--graphite);
+}
+
+/* Find: a word and a line to write on, as on a form. */
+.find {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: -6px 0 -8px;
+}
+
+.find-label {
+  font-size: var(--text-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+
+.find-field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 19px;
+  font-style: italic;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.find-field:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.find-field::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* The levels of the app's pieces: a numeral and a name, as a book heads its parts, and a line on what the level is. */
+.grade + .grade {
+  margin-top: 22px;
+}
+
+.grade-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 14px 0 0;
+  scroll-margin-top: 8px;
+}
+
+.grade-name {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 400;
+  font-style: italic;
+}
+
+.grade-numeral {
+  min-width: 1.5em;
+  font-style: normal;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}
+
+.grade-note {
+  flex: 1 1 16em;
+  margin: 0;
+  font-size: 14.5px;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+/* The numerals at the head of the section: each brings its level up. */
+.grade-row {
+  display: flex;
+  margin: -14px -12px -9px 0;
+}
+
+.grade-jump {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--graphite);
+}
+
+@media (hover: hover) {
+  .grade-jump:hover {
+    color: var(--red);
+  }
+}
+
+/* While the list is being edited a line is not a control; the word at its end is. */
+.piece .link {
+  flex: none;
+  align-self: center;
+  min-width: var(--touch);
+  margin: -12px 0 0;
+  font-size: 15px;
+  font-style: italic;
+  text-align: right;
+}
+
+.pieces-empty {
+  margin: 0;
+  padding: 14px 0 0;
+  font-size: 15px;
+}
+
+/* What the reader of the file remarked, under the piece that is open. */
+.remarks {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px 22px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.remarks-label {
+  font-size: 11.5px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Under the player's own pieces, where they are added: left, as the lines are. */
+.add-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 0 0;
+}
+
+.add-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  font-size: 18px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.add-control span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+@media (hover: hover) {
+  .add-control:hover {
+    color: var(--red);
+  }
+}
+
+/* The file field itself is the device's own control; the words above stand for it. It stays
+   in the page, where a keyboard finds it, and out of sight. */
+.out-of-sight {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.out-of-sight:focus-visible + .add-control {
+  outline: 1px solid var(--graphite);
+  outline-offset: 2px;
+}
+
+.add-note {
+  max-width: 34em;
+  font-size: 15px;
+}
+
+.contents-message:empty {
+  display: none;
+}
+
+.contents-message {
+  max-width: 38em;
+  min-height: 1.3em;
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--red);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ── Progress: what was practised, and how it went (docs/UI.md §8) ───────── */
+
+/* The piece's name stands at the end of its section's heading, as the page says it. */
+.progress-title {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 0 5px 16px;
+  font-size: 17px;
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.progress-empty {
+  max-width: 34em;
+  margin: 0 auto;
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--graphite);
+  text-align: center;
+}
+
+/* What is said of the piece stands as lines of words, level with their labels. */
+.progress .row {
+  align-items: baseline;
+  min-height: 0;
+  padding: 11px 0 0;
+}
+
+.progress .row .status-text {
+  line-height: 1.4;
+}
+
+.progress .row.noted .note {
+  padding: 6px 0 0;
+}
+
+/* The bars to look at are words to touch, set like a choice; what brought them there under them. */
+.progress .choices {
+  margin: -13px 0 -11px -8px;
+}
+
+.progress .choices[hidden] + .status-text {
+  flex-basis: auto;
+}
+
+.progress .choices .link {
+  min-width: var(--touch);
+  font-size: 17px;
+  text-align: center;
+}
+
+.progress .choices + .status-text {
+  flex-basis: 100%;
+}
+
+/* The last runs as a pencil line: graphite on the paper, the newest point in ink. */
+.run-chart {
+  display: block;
+  overflow: visible;
+}
+
+.run-chart line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.run-chart polyline {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.run-chart circle {
+  fill: var(--graphite);
+}
+
+.run-chart circle.last {
+  fill: var(--ink);
+}
+
+.run-chart text {
+  fill: var(--graphite);
+  font-size: 10.5px;
+  font-style: italic;
+}
+
+/* The history: a day, what it came to, and its pieces under it. */
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.days > li + li {
+  margin-top: 6px;
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 0 0;
+}
+
+.day-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.day-total {
+  flex: none;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.days .pieces {
+  padding-left: 22px;
+}
+
+.days .piece {
+  min-height: 44px;
+  padding-top: 9px;
+}
+
+.days .piece-title {
+  font-size: 17px;
+}
+
+/* ── Notation (drawn by Verovio, src/render/) ───────────────────────────── */
+
+/* A page of music is one SVG in a leaf. The leaf that is shown fills the box; the pages next
+   to it lie under it, laid out and hidden, so that a page turn has nothing to build. */
+.systems {
+  position: relative;
+}
+
+.leaf {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.leaf.shown {
+  visibility: visible;
+}
+
+/* A page taken along by a finger: the page it uncovers is seen beside it, and a page that was
+   let go travels the rest of its way (src/render/notation.js). A size tried with two fingers
+   grows from the upper left corner, where the music begins. */
+.leaf {
+  transform-origin: 0 0;
+}
+
+.leaf.beside {
+  visibility: visible;
+}
+
+/* While a size is tried the music keeps to its box at the top and the bottom: it does not run
+   under the keyboard strip or the foot (it is cut there, as it is at the paper's edge). */
+.systems[data-sizing] {
+  clip-path: inset(0 -100vw 0 -100vw);
+}
+
+.leaf.travelling {
+  transition: transform var(--turn-ms, 180ms) cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* A page turned without a finger on it comes softly (src/render/notation.js): the page that
+   leaves drifts a little towards the side it leaves by and fades, the page that comes drifts
+   in from the other side and settles. Short, and never two pages of music readable at once:
+   the one is nearly gone before the other is there. */
+.systems[data-turn='next'] {
+  --turn-drift: 26px;
+}
+
+.systems[data-turn='previous'] {
+  --turn-drift: -26px;
+}
+
+.leaf.leaving {
+  visibility: visible;
+  animation: leaf-leaves calc(var(--soft-turn-ms, 280ms) * 0.4) ease-in both;
+}
+
+.leaf.arriving {
+  animation: leaf-arrives calc(var(--soft-turn-ms, 280ms) * 0.8) cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--soft-turn-ms, 280ms) * 0.2) both;
+}
+
+@keyframes leaf-leaves {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-0.5 * var(--turn-drift)));
+  }
+}
+
+@keyframes leaf-arrives {
+  from {
+    opacity: 0;
+    transform: translateX(var(--turn-drift));
+  }
+}
+
+.leaf > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Everything the renderer draws takes its colour from the paper's ink, and its words the page's face. */
+.systems svg.definition-scale {
+  color: var(--ink);
+  fill: var(--ink);
+  font-family: var(--serif);
+}
+
+/* The marks of practice (docs/UI.md §4; src/render/notation.js). A note that was played
+   recedes to grey, with its stem, dots and accidental; a chord's stem with its last note. */
+.systems g.note.played,
+.systems g.chord.played {
+  color: var(--played);
+  fill: var(--played);
+}
+
+/* Fingering put away in Settings: the file's finger numbers keep their room and are not drawn. */
+.systems[data-fingering='hidden'] g.fing {
+  visibility: hidden;
+}
+
+/* A finger that was worked out for the note, not printed in the score: its number is in graphite. */
+.systems g.fing.suggested {
+  color: var(--graphite);
+  fill: var(--graphite);
+}
+
+/* The position: a soft wash behind the notes to play now, under the music. */
+.systems rect.wash {
+  fill: var(--wash);
+  fill-opacity: var(--wash-opacity);
+  stroke-width: 0;
+}
+
+/* The renderer's own sheet strokes every shape in the colour of its text, by the page's id:
+   a mark drawn here is coloured through `color`, which that rule then takes. */
+
+/* The position for the quiet page: a small pencil caret over the notes to play now. */
+.systems path.caret {
+  fill: none;
+  color: var(--red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The notes to play now, named: small italics in graphite, over the upper staff and under the lower. */
+.systems g.names text {
+  font-style: italic;
+  fill: var(--graphite);
+  stroke: none;
+}
+
+.systems g.names .sign path {
+  fill: none;
+  color: var(--graphite);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A wrong key: a hollow notehead in red pencil at the pitch that was struck, beside the right
+   one, with its sign and its ledger lines (src/render/marks.js). */
+.systems g.wrong path,
+.systems g.wrong ellipse {
+  fill: none;
+  color: var(--red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A key that was only heard may be a mishearing: its head is dashed. */
+.systems g.wrong .heard ellipse {
+  stroke-dasharray: 60 45;
+}
+
+/* In time: how a step fell against its moment. A tick over the staff at the step and a dot
+   beside it, left for early and right for late; in graphite when it was in time, in red
+   pencil beyond that, and a ring on the tick where nothing was struck (src/render/marks.js).
+   After a run in free mode, in graphite: a question mark over a step that was not heard
+   clearly, and a comma before a step the playing paused at. */
+.systems g.timing {
+  color: var(--graphite);
+}
+
+.systems g.timing.early,
+.systems g.timing.late,
+.systems g.timing.missed {
+  color: var(--red);
+}
+
+.systems g.timing .tick,
+.systems g.timing .ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+
+.systems g.timing .dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Bars that are looped: a pencil bracket over them, like the bracket of a first ending, with
+   the time through in small italics at its beginning (src/render/marks.js). The same bracket
+   over the slowest bar of a run in free mode, with its tempo. */
+.systems g.loop,
+.systems g.slow {
+  color: var(--graphite);
+}
+
+.systems g.loop path,
+.systems g.slow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.systems g.loop text,
+.systems g.slow text {
+  font-style: italic;
+  fill: var(--graphite);
+  stroke: none;
+}
+
+/* The tempo is the page's own (in the top row), not the file's. */
+.systems g.tempo {
+  display: none;
+}
+
+.systems g.mNum {
+  fill: var(--graphite);
+}
+
+/* The quarter note of the tempo mark, drawn by the page itself (index.html). */
+.tempo-mark .nh,
+.tempo-value .nh {
+  fill: var(--ink);
+}
+
+.tempo-mark .st,
+.tempo-value .st {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+/* While the notation library loads and lays the piece out, which takes seconds on a slow
+   tablet: a line that appears only if the wait is long enough to wonder about. */
+.systems[data-state='loading']::before {
+  content: 'The music is being set';
+  margin: 48px 0 0 22px;
+  font-style: italic;
+  color: var(--graphite);
+  opacity: 0;
+  animation: appear 0.3s 1.2s forwards;
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* What stands in the box when the music cannot be drawn. */
+.notation-note {
+  margin: 48px 0 0 22px;
+  max-width: 34em;
+  font-style: italic;
+  color: var(--graphite);
+}
+
