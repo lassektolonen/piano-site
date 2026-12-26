@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3: listening test</title>
+<link rel="icon" href="data:,">
+<!--
+  Spike S3. The piano plays the programme of spike S2 by itself; this page listens to it
+  with the tablet's own microphone and, afterwards, scores what the app's detector made of
+  it. Nothing is sent anywhere: the sound stays in this page until it is closed.
+
+    listen.html[?rate=44100|48000|native]
+      rate=…   the sample rate asked of the audio system; the default is 44100, the rate
+               the S2 numbers were made at. "native" asks for none.
+
+  Needs a secure context (https, or localhost) for the microphone. See README.md.
+-->
+<style>
+  :root { --paper: #F3EEE3; --ink: #1B1815; --soft: #5E574D; --rule: #CBC2AF; --good: #2F6B3A; --warn: #8A5A00; --bad: #9B2C1F; }
+  body { margin: 20px auto; padding: 0 20px; max-width: 900px; background: var(--paper); color: var(--ink); font: 18px/1.45 Georgia, serif; -webkit-text-size-adjust: 100%; }
+  h1 { font-size: 30px; margin: 0; font-weight: normal; }
+  h2 { font-size: 20px; margin: 26px 0 8px; font-weight: normal; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+  p { margin: 6px 0; }
+  .soft { color: var(--soft); font-style: italic; }
+  button { font: inherit; padding: 8px 18px; min-height: 48px; background: var(--ink); color: var(--paper); border: 0; border-radius: 3px; margin: 0 6px 6px 0; }
+  button.plain { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  button:disabled { opacity: 0.35; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 12px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  th { font-weight: normal; color: var(--soft); white-space: nowrap; width: 140px; }
+  .meter { display: inline-block; width: 220px; height: 14px; background: #fff; border: 1px solid var(--rule); vertical-align: middle; position: relative; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--good); }
+  .meter.hot i { background: var(--bad); }
+  #takes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+  #takes li { padding: 4px 10px; border: 1px solid var(--rule); background: #fff; font-size: 16px; }
+  #takes li.found { border-color: var(--good); color: var(--good); }
+  #takes li.found::before { content: "✓ "; }
+  #takes li.skip { color: var(--soft); border-style: dashed; }
+  .ok { color: var(--good); } .warn { color: var(--warn); } .fail { color: var(--bad); }
+  pre { font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; background: #fff; border: 1px solid var(--rule); padding: 8px; overflow-x: auto; white-space: pre; min-height: 60px; }
+</style>
+</head>
+<body>
+<h1>Listening test</h1>
+<p class="soft">Spike S3. The piano plays by itself, this tablet listens with its own microphone, and afterwards says how well the app's detector would have followed.</p>
+
+<h2>1 · Listen</h2>
+<p>Stand the tablet where it would stand at the piano, on the music desk. Keep this page in front and the screen on for the whole run. Press the button, <em>then</em> start the recorder on the computer.</p>
+<p><button id="start">Start listening</button> <button id="stop" class="plain" disabled>Stop and score</button></p>
+<table>
+  <tr><th>Sound</th><td id="line-audio">…</td></tr>
+  <tr><th>Microphone</th><td id="line-mic">…</td></tr>
+  <tr><th>Listens through</th><td><select id="input" disabled><option value="">the device's own choice</option></select> <span class="soft">another choice counts from the next <em>Listen again</em></span></td></tr>
+  <tr><th>Level</th><td><span class="meter" id="meter"><i></i></span> <span id="level" class="soft"></span></td></tr>
+  <tr><th>Recorded</th><td id="line-time">–</td></tr>
+  <tr><th>Screen</th><td id="line-awake">…</td></tr>
+</table>
+<p id="warning" class="warn"></p>
+
+<h2>2 · What it has heard so far</h2>
+<p class="soft">Each take starts and ends with three high notes. A take lights up when both are heard.</p>
+<ul id="takes"></ul>
+<p id="line-heard" class="soft"></p>
+
+<h2>3 · The result</h2>
+<p id="line-progress" class="soft"></p>
+<p><button id="copy" class="plain" disabled>Copy</button> <button id="share" class="plain" disabled>Share</button> <button id="save" class="plain" disabled>Save the recording</button></p>
+<pre id="result"></pre>
+
+<script type="module" src="listen.js"></script>
+</body>
+</html>

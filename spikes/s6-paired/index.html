@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S6: paired recording</title>
+<link rel="icon" href="data:,">
+<!--
+  Spike S6. A person plays whatever they like. The computer joined to the piano by its cable
+  keeps the keys the piano reports; a tablet on the music desk keeps the sound by its
+  microphone. Each saves one file when stopped. Nothing is played to the piano and nothing is
+  sent anywhere. The two files are lined up afterwards from the notes themselves
+  (lib/pair.js, tools/notes-bench.js --midi). Or the piano plays a programme of spike S4 by
+  itself from a USB stick and the tablet alone records it; the file's name says which, and it
+  is scored by the programme's slates (tools/notes-bench.js). See README.md.
+
+  Needs a secure context (https, or localhost) for the microphone, and Chrome, Edge or Firefox
+  for the keys (Web MIDI; Firefox asks once to add a permission for the site).
+-->
+<style>
+  :root { --paper: #F3EEE3; --ink: #1B1815; --soft: #5E574D; --rule: #CBC2AF; --good: #2F6B3A; --warn: #8A5A00; --bad: #9B2C1F; }
+  body { margin: 20px auto; padding: 0 20px; max-width: 820px; background: var(--paper); color: var(--ink); font: 18px/1.45 Georgia, serif; -webkit-text-size-adjust: 100%; }
+  h1 { font-size: 30px; margin: 0; font-weight: normal; }
+  h2 { font-size: 20px; margin: 26px 0 8px; font-weight: normal; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+  h3 { font-size: 18px; margin: 14px 0 4px; font-weight: normal; font-style: italic; }
+  p { margin: 6px 0; }
+  ol { margin: 6px 0; padding-left: 24px; }
+  li { margin: 3px 0; }
+  .soft { color: var(--soft); font-style: italic; }
+  button { font: inherit; padding: 8px 22px; min-height: 52px; background: var(--ink); color: var(--paper); border: 0; border-radius: 3px; margin: 0 6px 6px 0; }
+  button.plain { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  button:disabled { opacity: 0.35; }
+  select, input[type=checkbox] { font: inherit; max-width: 100%; }
+  input[type=checkbox] { width: 22px; height: 22px; vertical-align: -4px; margin-right: 6px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  th { font-weight: normal; color: var(--soft); white-space: nowrap; width: 120px; }
+  .meter { display: inline-block; width: 220px; height: 14px; background: #fff; border: 1px solid var(--rule); vertical-align: middle; position: relative; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--good); }
+  .meter.hot i { background: var(--bad); }
+  #say { font-size: 24px; min-height: 36px; margin: 10px 0; }
+  #run { display: flex; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+  #run[hidden] { display: none; }
+  #run li { padding: 4px 12px; border: 1px solid var(--rule); background: #fff; font-size: 16px; }
+  #run li.found { border-color: var(--good); color: var(--good); }
+  #run li.found::before { content: "✓ "; }
+  .ok { color: var(--good); } .warn { color: var(--warn); } .fail { color: var(--bad); }
+</style>
+</head>
+<body>
+<h1>Paired recording</h1>
+<p class="soft">Spike S6. The computer keeps the keys the piano reports by its cable, the tablet keeps the sound by its microphone. The page plays nothing. The two files are lined up afterwards from the notes themselves.</p>
+
+<h2>1 · This device records</h2>
+<table>
+  <tr><th>Played</th><td><select id="played"><option value="">by someone at the piano</option><option value="check">by the piano: the check programme from the USB stick</option><option value="pieces">by the piano: the pieces programme from the USB stick</option></select></td></tr>
+  <tr><th>Keys</th><td><label><input type="checkbox" id="keys-on" disabled>from <select id="keys-input" disabled><option value="">no piano found</option></select></label> <span id="keys-note" class="soft"></span><br><span id="keys-heard" class="soft"></span></td></tr>
+  <tr><th>Sound</th><td><label><input type="checkbox" id="sound-on">from <select id="sound-input" disabled><option value="">the device's own microphone</option></select></label> <span class="soft">named once the microphone is allowed</span></td></tr>
+</table>
+
+<h2>2 · Record</h2>
+<p><button id="record">Record</button> <button id="stop" class="plain" disabled>Stop and save</button></p>
+<p id="say"></p>
+<ul id="run" hidden></ul>
+<table>
+  <tr><th>Recorded</th><td id="line-time">–</td></tr>
+  <tr><th>Keys</th><td id="line-keys">–</td></tr>
+  <tr><th>Level</th><td><span class="meter" id="meter"><i></i></span> <span id="level" class="soft"></span></td></tr>
+  <tr><th>Sound</th><td id="line-sound">–</td></tr>
+  <tr><th>Screen</th><td id="line-awake">…</td></tr>
+</table>
+<p id="warning" class="warn"></p>
+
+<h2>3 · The files</h2>
+<p id="line-saved" class="soft">Each device saves one file when it is stopped.</p>
+<p><button id="save" class="plain" disabled>Save again</button></p>
+
+<h2>How to record</h2>
+<h3>Someone playing</h3>
+<ol>
+  <li>Join the computer to the piano by its USB cable, then open this page on it, and on the tablet on the music desk. The computer records the keys, the tablet the sound. Firefox asks once to allow the site to use MIDI devices: allow it.</li>
+  <li>On the computer, press a key on the piano: the page names it beside <em>Keys</em>. If it does not, the keys will not be recorded.</li>
+  <li>Press <em>Record</em> on both, in either order.</li>
+  <li>Wait about ten seconds. Then play the seven Cs one at a time from the lowest, C1 up to C7, each left to ring for about two seconds.</li>
+  <li>Then play whatever you like, as you practise: mistakes, stops and going back are all welcome. Leave a pause of five seconds or more between pieces.</li>
+  <li>Press <em>Stop and save</em> on both. Each saves one file. Send both.</li>
+</ol>
+<h3>A programme the piano plays from the USB stick</h3>
+<ol>
+  <li>Put the stick with the programme in the piano, and choose the voice and the volume there. Only the tablet is needed.</li>
+  <li>On the tablet choose the programme under <em>Played</em>. To record the piano's own sound by its cable instead of the microphone, join the piano to the tablet, turn the piano's volume to zero, and choose the piano under <em>Sound</em> (it is named once the microphone has been allowed).</li>
+  <li>Press <em>Record</em> and wait until the countdown ends.</li>
+  <li>Start the song on the piano and leave it alone until it ends.</li>
+  <li>Press <em>Stop and save</em>. Send the file, and say which voice and where the volume was.</li>
+</ol>
+<p class="soft">The tablet keeps the sound in its memory, so stop and save at least every half hour, then record again. Keep this page in front and the screen on. Nothing is sent anywhere.</p>
+
+<script type="module" src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,4484 @@
+/*
+ * The paper shell. Design language, tokens and layouts: docs/UI.md.
+ *
+ * The three layouts are selected by `data-layout` on <html>, which src/ui/layout.js sets, and
+ * not by media queries, so the stylesheet and the script always agree on the layout in use.
+ * Sizes are in px as in the sketches; the notation scales itself to the room it is given.
+ */
+
+/* ── Type (docs/UI.md §2) ───────────────────────────────────────────────── */
+
+/*
+ * Old Standard TT, OFL-1.1: regular, italic and bold, as Latin and Latin Extended subsets
+ * (lib/fonts/old-standard-tt/README.md). A browser fetches a file only when the page uses a
+ * character in its range. There is no bold italic; the design does not use one.
+ */
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-ext-400-italic.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-400-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Old Standard TT';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../lib/fonts/old-standard-tt/old-standard-tt-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Tokens (docs/UI.md §2) ─────────────────────────────────────────────── */
+
+:root {
+  --paper: #F4EDDA;
+  --desk: #E8DFCB;
+  --ink: #1B1815;
+  --graphite: #5E574D;
+  --played: #7F776B;
+  --rule: #CCC2AA;
+  --red: #9E2B1E;
+  --wash: #E6D2A0;
+  --wash-opacity: 0.62;
+  /* The cover's cloth (.cover). The cover is the same on every paper. */
+  --cloth: #5A231B;
+
+  /* Old Standard TT is the face of the design, vendored in /lib/fonts; the rest are fallbacks. */
+  --serif: 'Old Standard TT', 'Crimson Text', 'Century Schoolbook', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+
+  /* The type scale: five sizes, and no others (docs/UI.md §2; tests/style.test.js). */
+  --text-title: 27px;
+  --text-head: 21px;
+  --text: 17px;
+  --text-small: 15px;
+  --text-label: 12px;
+  --track-title: 0.24em;
+  --track-label: 0.16em;
+  /* Lines that stand by themselves, and paragraphs. */
+  --lead: 1.3;
+  --lead-read: 1.5;
+
+  /* The least a control measures, and the height of a row in every list. */
+  --touch: 44px;
+  /* A page of the menu: its side margins at least, and its column at most. */
+  --margin: 64px;
+  --column: 1040px;
+  /* A lesson's: two columns of paragraphs (34 em each) and the room between them. */
+  --column-read: 1220px;
+
+  color-scheme: light;
+}
+
+:root[data-paper='white'] {
+  --paper: #FBFAF7;
+  --desk: #EDEBE6;
+  --rule: #D2CEC5;
+  --wash: #EBDDB6;
+}
+
+:root[data-paper='night'] {
+  --paper: #1C1917;
+  --desk: #131110;
+  --ink: #E8E1D2;
+  --graphite: #ADA495;
+  --played: #8A8275;
+  --rule: #3B362F;
+  --red: #E0816F;
+  --wash: #4B4027;
+  color-scheme: dark;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--text);
+  line-height: var(--lead);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* A control is a word, not a box (docs/UI.md §1). */
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--graphite);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    color: var(--red);
+  }
+}
+
+/* A strip of the paper's colour, fixed to the top edge of the window, over everything, the
+   cover included, and touched by nothing. An app on the Home Screen of iOS and iPadOS 26 or
+   later lays a blur over the top of the page, where the status bar is, and it reaches down into
+   the top row. WebKit leaves the blur off where it finds, 4 px under the middle of the top edge,
+   something fixed, nearly as wide as the window, more than 10 px high and of one solid colour:
+   it then paints the status bar's strip in that colour. It looks there only until the first
+   touch or key after the page is loaded, and keeps what it found while that element is still
+   drawn. The strip is therefore what it finds while the cover is up: the cover is gone after
+   the first touch, and had it been found, the blur would come back with its going. The paper's
+   own colour over the paper shows nothing; over the cover it is a band of paper as high as the
+   status bar. Untested on device. */
+.top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 102;
+  height: max(12px, env(safe-area-inset-top));
+  background-color: var(--paper);
+  pointer-events: none;
+}
+
+/* ── The cover (src/ui/cover.js) ────────────────────────────────────────── */
+
+/* Cloth over the whole screen, the status bar's strip included, with the title page on a
+   pasted label. It does not follow the paper: it is the outside of the book, and the iPad's
+   launch image, which is a picture of it, cannot know the paper chosen. Its colours are its
+   own for that reason. The label stands a little above the middle, as on a bound edition. */
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 14vh;
+  background-color: var(--cloth);
+  /* The weave: fine light lines across, darker ones down. */
+  background-image:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 2px);
+  font-family: var(--serif);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.cover[hidden] {
+  display: none;
+}
+
+/* It turns away to the left, as a cover is opened, and the page is under it. */
+.cover.leaving {
+  transform: translateX(-100%);
+  transition: transform var(--cover-turn-ms, 320ms) cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.cover-label {
+  padding: 9px;
+  background: #F4EDDA;
+  color: #1B1815;
+}
+
+.cover-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 44px 34px;
+  border: 3px double #1B1815;
+}
+
+.cover-fermata {
+  display: block;
+  fill: #1B1815;
+}
+
+.cover-name {
+  margin: 22px 0 0;
+  /* The tracking adds a gap after the last letter; the padding keeps the word centred. */
+  padding-left: 0.3em;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.cover-rule {
+  width: 150px;
+  height: 3px;
+  margin: 26px 0 18px;
+  border-top: 1px solid #1B1815;
+  border-bottom: 1px solid #1B1815;
+}
+
+.cover-sub {
+  margin: 0;
+  font-size: 18px;
+  font-style: italic;
+  color: #5E574D;
+}
+
+/* A narrow window: the name a size smaller, so the label keeps its margins of cloth. */
+@media (max-width: 640px) {
+  .cover-name {
+    font-size: 26px;
+  }
+
+  .cover-frame {
+    padding: 30px 26px 26px;
+  }
+}
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.label,
+.label-link,
+.find-label,
+.remarks-label,
+.front h2 {
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+
+/* A word to touch: small capitals in ink, its sign before it (src/ui/words.js). */
+.label-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: var(--touch);
+  color: var(--ink);
+  min-height: var(--touch);
+}
+
+/* A sentence, a title or a number that leads somewhere keeps the type of its line: the arrow after
+   it, small and in graphite, says that it can be touched, as after the title over the score. */
+.leads {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  text-align: left;
+}
+
+.leads .ico {
+  margin-left: 8px;
+  color: var(--graphite);
+}
+
+/* The one chosen. An underline says nothing else: what can be touched is a word in small capitals
+   or has an arrow (tests/style.test.js). */
+.choices button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.ico {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Running head (the pages of the menu) ──────────────────────────────────── */
+
+.running-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 56px;
+  padding: 0 32px;
+}
+
+/* ── The foot of the score: one row (docs/UI.md §3) ─────────────────────── */
+
+/* The keyboard strip and the foot are one block at the bottom of the page: paper of their own,
+   over the music, so that a size being tried with two fingers never shows through them. */
+.base {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+}
+
+/* The words that begin, stop and restart at the left, the page number with its arrows at the
+   right; between them a line that is there only while a run has something to say. */
+.foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  height: 50px;
+  padding: 0 0 0 22px;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.transport .label-link {
+  white-space: nowrap;
+}
+
+.transport .halt,
+.transport [data-on] .go {
+  display: none;
+}
+
+.transport [data-on] .halt {
+  display: inline;
+}
+
+/* What a run says of itself: the bar counted in, the passes of a loop, how it went. Two lines
+   at most, where the page is narrow. */
+.foot-note {
+  min-width: 0;
+  max-height: 2.6em;
+  overflow: hidden;
+  text-align: center;
+  font-size: var(--text-small);
+  font-style: italic;
+  line-height: var(--lead);
+  color: var(--graphite);
+}
+
+/* The review of a run in Play says more: three lines, which the foot still holds. */
+.foot[data-run='through'] .foot-note {
+  max-height: 3.3em;
+  line-height: 1.1; /* fitted */
+}
+
+/* One word to touch stands beside what the run came to: *Loop off*, or the next part of a long piece of the course. */
+.foot-note:has(> #run-next:not([hidden])) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0 24px;
+  max-height: none;
+  overflow: visible;
+}
+
+.foot-note:has(> #run-next:not([hidden])) > #run-note {
+  min-width: 0;
+  max-height: 2.6em;
+  overflow: hidden;
+}
+
+#run-next {
+  flex: none;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+#run-next .ico {
+  flex: none;
+}
+
+/* Held upright, in Practice, there is no room beside it: the word stands under the line, and the whole of the foot's middle
+   is its touch. The line leaves out *Played through*, which the page shows, and keeps to one row. */
+:root[data-layout='tablet-portrait'] .foot[data-mode='practice'][data-run='through']:has(#run-next:not([hidden])) #run-note > :first-child:not(:last-child) {
+  display: none;
+}
+
+:root[data-layout='tablet-portrait'] .foot[data-mode='practice'] .foot-note:has(> #run-next:not([hidden])) {
+  position: relative;
+  height: 50px;
+}
+
+:root[data-layout='tablet-portrait'] .foot[data-mode='practice'] .foot-note:has(> #run-next:not([hidden])) > #run-note {
+  margin-bottom: 18px; /* fitted */
+  line-height: 1.1; /* fitted */
+}
+
+:root[data-layout='tablet-portrait'] .foot[data-mode='practice'] #run-next {
+  position: absolute;
+  inset: 0;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+
+/* With no line over it, as before a part of a long piece, the word stands in its middle. */
+:root[data-layout='tablet-portrait'] .foot[data-mode='practice'] .foot-note:not(:has(> #run-note:not([hidden]))) > #run-next {
+  align-items: center;
+  padding-bottom: 0;
+}
+
+/* Held upright, in Play, the review says more than the row has room for: its line and the word
+   after it stand in a row of their own over the words, where the keyboard strip is in Practice. */
+:root[data-layout='tablet-portrait'] .foot[data-mode='play'] {
+  grid-template-rows: 44px 50px;
+  height: 94px;
+}
+
+:root[data-layout='tablet-portrait'] .foot[data-mode='play'] > .foot-note {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+:root[data-layout='tablet-portrait'] .foot[data-mode='play'] > :is(#course-back, .transport) {
+  grid-row: 2;
+}
+
+:root[data-layout='tablet-portrait'] .foot[data-mode='play'] > :is(.pager, #course-link) {
+  grid-area: 2 / -2;
+}
+
+:root[data-layout='tablet-portrait'] .foot.with-course[data-mode='play'] > .pager {
+  grid-column: -3;
+}
+
+/* A tablet held upright has no room for all of it: the first word keeps its sign alone, so that
+   what is said of a run, and the word to touch after it, stand clear of the words beside them. */
+@media (max-width: 880px) {
+  #from-the-top span {
+    display: none;
+  }
+}
+
+/* An input that was refused or failed is said here, in red pencil: a touch leads to the page *Technical*. */
+#input-trouble {
+  color: var(--red);
+  font-style: italic;
+}
+
+.pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  /* The arrow's own box reaches further than its stroke: the stroke ends where the staves end. */
+  margin-right: -16px;
+  font-size: var(--text-small);
+  font-style: normal;
+  color: var(--ink);
+}
+
+/* The two modes, *Practice · Play*, before the page number: the one chosen underlined, the other
+   in graphite. */
+.modes {
+  display: flex;
+  align-items: center;
+  gap: 0 16px;
+  margin-right: 16px;
+}
+
+.modes .label-link {
+  color: var(--graphite);
+}
+
+.modes .label-link[aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.front .pager {
+  margin-right: 0;
+}
+
+/* The pages of the menu keep a foot of their own: its page number, in the middle. */
+.front .foot {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  height: 48px;
+  padding: 0 32px;
+}
+
+.turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  color: var(--graphite);
+}
+
+/* ── The page ───────────────────────────────────────────────────────────── */
+
+.desk {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.page {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 46px 0 24px;
+  /* What goes over the paper's edge is cut there: a page on its way out, a size being tried. */
+  overflow: hidden;
+}
+
+/* Fingers on the score turn the page and size the notation (src/ui/touch.js): the browser
+   keeps its own scrolling and zooming off this view. A touch on a control is still a touch. */
+.practice {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* The top row: the tempo where a tempo mark stands, the title, and the one word that leads
+   away from the score. The tempo and the title are controls that do not look like controls
+   (a touch on the tempo changes it, a touch on the title opens the Library): the pointer does
+   not change over them and they take no colour. */
+.top {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: 16px;
+  align-items: center;
+  min-height: 54px; /* a title of two lines makes it 12 px higher */
+  padding: 0 0 0 22px;
+}
+
+.top-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The tempo and Menu stand on the title's own line of writing. */
+.top-right .label-link {
+  justify-content: flex-end;
+  padding-top: 6px; /* fitted */
+}
+
+.tempo-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 0 10px;
+  font-size: var(--text-small);
+  cursor: default;
+}
+
+.tempo-mark span {
+  white-space: nowrap;
+}
+
+/* In Practice, the tempo played, as measured: in italic, as a number the app worked out. */
+.tempo-mark[data-played] span {
+  font-style: italic;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-head);
+  font-weight: 400;
+  text-align: center;
+}
+
+.title button {
+  max-width: 100%;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+  letter-spacing: var(--track-title);
+  text-transform: uppercase;
+  cursor: default;
+}
+
+/* One line, and two about as long where it does not fit; more than that ends in an ellipsis. The
+   sign after the last word takes no room of the line's, and the tracking adds a gap after the last
+   letter: with the padding for both the words stand in the middle. */
+.title button > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: 0 24px 0 calc(var(--track-title) + 24px);
+  line-height: 1.2; /* fitted: two lines of capitals in a row 66 px high */
+  text-align: center;
+  text-wrap: balance;
+}
+
+.title button > span > span {
+  position: relative;
+  white-space: nowrap;
+}
+
+/* That the title leads somewhere, to the Library: the sign of a word to touch, small and in graphite. */
+.title .ico {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: calc(50% - 7px);
+  color: var(--graphite);
+}
+
+@media (hover: hover) {
+  .top .tempo-mark:not(:disabled):hover,
+  .top .title button:not(:disabled):hover {
+    color: inherit;
+  }
+}
+
+/* The slip under the tempo: a step slower, the tempo, a step faster. A piece of paper with a
+   hairline round it, laid on the page; it is there until the page is touched elsewhere. */
+.tempo-slip {
+  position: absolute;
+  z-index: 3;
+  top: 50px;
+  left: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 16px 12px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.tempo-slip .tempo {
+  margin: 0;
+}
+
+/* In Play: whether a run is counted in and has its click. */
+.tempo-click {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-small);
+}
+
+.tempo-click .choices {
+  margin-left: -12px;
+}
+
+/* The slip of fingers over a key of the strip: the five fingers, the one the key has now
+   underlined, and under them the way back for a finger that was set. Laid on the page like the
+   tempo's slip; its place is set by the app, over the key. */
+.finger-slip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 12px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.finger-slip .choices {
+  gap: 4px;
+  margin: 0;
+}
+
+.finger-slip .choices button {
+  padding: 0 4px;
+}
+
+/* The notation fills this box and takes its size from it; the box never grows with its content.
+   What the renderer draws past the end of a line (a slur that goes on, words over the last bar)
+   is not cut off: it stands in the page's margin. */
+.systems {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  row-gap: 0;
+}
+
+/* The keyboard strip (docs/UI.md §4, src/ui/keyboard.js): drawn in lines under the systems,
+   as wide as the music. It takes its height from the page; the music is laid out for the rest. */
+.keyboard {
+  /* Its height is set by its drawing; the room around it is added to that. Both are known there too (src/ui/keyboard.js, `INDENT_PX`, `AROUND_PX`). */
+  box-sizing: content-box;
+  margin: 0 0 0 22px;
+  padding: 10px 0 6px;
+}
+
+.keyboard svg {
+  display: block;
+}
+
+.keyboard .whites {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1;
+}
+
+.keyboard .black {
+  fill: var(--ink);
+}
+
+.keyboard .name {
+  fill: var(--graphite);
+  font-style: italic;
+}
+
+/* A key to strike next is coloured as a whole: the wash that lies behind the notes where the
+   music waits; on a black key the red, dark on the ink. A white key that is down is a little
+   darker, the same for as long as it is down; a black key has the one colour, to strike or
+   down. The colour lies under the lines between the keys, and a black key keeps a rim of ink
+   (src/ui/keyboard.js): a coloured key keeps its edges. */
+.keyboard .tint {
+  fill: var(--wash);
+}
+
+/* A browser without `color-mix` draws a key that is down like a key to strike, and a black key in the plain red. */
+.keyboard .tint.on-black {
+  fill: var(--red);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .keyboard .tint.down {
+    fill: color-mix(in srgb, var(--wash) 86%, var(--red));
+  }
+
+  .keyboard .tint.on-black {
+    fill: color-mix(in srgb, var(--red) 55%, var(--ink));
+  }
+}
+
+/* On the Night paper the ink is light, and black keys filled with it would outshine
+   everything the strip says: there a black key is drawn by its edge only, like a white key,
+   and is coloured, hatched and crossed as a white key is. */
+:root[data-paper='night'] .keyboard .black {
+  fill: var(--paper);
+  stroke: var(--graphite);
+  stroke-width: 1;
+}
+
+:root[data-paper='night'] .keyboard .tint.on-black {
+  fill: var(--wash);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root[data-paper='night'] .keyboard .tint.down.on-black {
+    fill: color-mix(in srgb, var(--wash) 86%, var(--red));
+  }
+}
+
+:root[data-paper='night'] .keyboard .hatch.on-black {
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+:root[data-paper='night'] .keyboard .wrong.on-black .ground {
+  fill: var(--paper);
+}
+
+:root[data-paper='night'] .keyboard .wrong.on-black .cross {
+  stroke: var(--graphite);
+}
+
+/* The row of fingers over the keys. A hand is a line over its five fingers, its ends turned
+   down, and a ring where a finger rests: in graphite, which on the strip is the colour of
+   nothing to strike. A finger that takes a key is a dot over that key: an edge, and the
+   finger's number; filled, with the number in the paper's colour, for a key of the step the
+   music is at, and open, with the number in the dot's colour, for a key kept down from an
+   earlier one. */
+.keyboard .hand {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+  stroke-opacity: 0.7;
+}
+
+.keyboard .rest {
+  fill: var(--paper);
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+}
+
+.keyboard .key .ground {
+  fill: var(--paper);
+}
+
+.keyboard .dot {
+  fill: var(--red);
+}
+
+.keyboard .rim {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.5;
+}
+
+.keyboard .finger {
+  fill: var(--paper);
+  font-weight: 700;
+}
+
+.keyboard .kept .dot {
+  opacity: 0;
+}
+
+.keyboard .kept .finger {
+  fill: var(--red);
+}
+
+/* A finger that was worked out for the note, not printed in the score: its number leans. */
+.keyboard .finger.suggested {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* A key struck that the music did not ask for: pencil lines across the key and a cross on it,
+   in graphite; on a black key in the paper's colour. The cross stands on a ground of the key's
+   own colour, clear of the lines. Beyond an end of the strip: a cross and an arrowhead at that end. */
+.keyboard .hatch {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+  stroke-opacity: 0.5;
+}
+
+.keyboard .hatch.on-black {
+  stroke: var(--paper);
+  stroke-width: 0.9;
+}
+
+.keyboard .wrong .ground {
+  fill: var(--paper);
+}
+
+.keyboard .wrong.on-black .ground {
+  fill: var(--ink);
+}
+
+.keyboard .wrong .cross,
+.keyboard .wrong .arrow {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.keyboard .wrong .arrow {
+  stroke-width: 1.5;
+}
+
+.keyboard .wrong.on-black .cross {
+  stroke: var(--paper);
+}
+
+/* How a finger's dot lives (src/ui/keys.js says when; the times are written on the dot). It
+   leaves quickly, fading for the first part and gone for the rest, and what follows on the
+   same key is there at once; a dot that must wait for the one before it is out of sight until
+   then. The colour of a key that is down comes and leaves by the same two (`key-waits`,
+   `key-lifts`). Not put away for a reader who asked for less motion: it is what the dots
+   say. */
+@keyframes key-lifts {
+  0% {
+    opacity: 1;
+  }
+
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes key-waits {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
+/* A wrong key's mark once the key is let go: it fades evenly. */
+@keyframes wrong-leaves {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── Controls: words, of which the chosen one is underlined ─────────────── */
+
+/* Words to choose from, a dot between them. The dot belongs to the word after it and stands
+   in that word's box, in the 12 px before the word, so that where a row breaks no dot is left
+   at the end of a line. The first word has the same 12 px, empty, and the row begins that much
+   further to the left. A word is as wide as it is written, so the dots stand evenly; one
+   shorter than a fingertip (*On*, a figure) stands in the middle of a box that wide. The dots
+   of the markup are not shown: they say which words have one before them, and a word whose dot
+   is hidden has none. */
+.choices {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: -16px;
+}
+
+/* A row that may break: a strip of paper lies where the dot of a word that begins a line
+   would stand, and covers it. A touch goes through it to the word. The strip lies within the
+   space between a row's label and its value, and over neither. */
+.choices.wrap {
+  flex-wrap: wrap;
+}
+
+.choices.wrap::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 8px;
+  background: var(--paper);
+  pointer-events: none;
+}
+
+.choices > span {
+  display: none;
+}
+
+/* A name longer than the row (a microphone's) breaks within itself, its lines from the left
+   and its first line where a name of one line has its only one. */
+.choices button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  max-width: 100%;
+  min-height: var(--touch);
+  padding: 11px 4px 11px 16px; /* fitted */
+  padding-block: calc((var(--touch) - 1lh) / 2); /* fitted */
+  text-align: left;
+  color: var(--graphite);
+}
+
+.choices button[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.choices > span:not([hidden]) + button::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--graphite);
+}
+
+.tempo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -16px;
+}
+
+.tempo-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+}
+
+.tempo-value {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 62px;
+  justify-content: center;
+}
+
+/* The passage's first bar and its last, under *Loop · Off · On*, each between a step down and a
+   step up, like the tempo. The minus stands at the row's edge. */
+.loop-bars {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  margin-left: -16px;
+}
+
+.loop-bars[hidden] {
+  display: none;
+}
+
+.loop-bars .stepper {
+  margin-left: 0;
+}
+
+.loop-bars .stepper-value {
+  white-space: nowrap;
+}
+
+.loop-bars .stepper-value em {
+  color: var(--graphite);
+}
+
+/* ── Tablet portrait ────────────────────────────────────────────────────── */
+
+:root[data-layout='tablet-portrait'] .page {
+  padding: 4px 42px 0 22px;
+}
+
+:root[data-layout='tablet-portrait'] .transport {
+  gap: 16px;
+}
+
+:root[data-layout='tablet-portrait'] .foot {
+  column-gap: 16px;
+}
+
+/* ── Laptop: the page lies on a desk ────────────────────────────────────── */
+
+:root[data-layout='laptop'] body {
+  background: var(--desk);
+}
+
+/* On the desk there is no status bar to keep clear, and the strip would lie across the desk. */
+:root[data-layout='laptop'] .top-edge {
+  display: none;
+}
+
+/* The sheet takes the window's width up to `--sheet`, with the desk seen at both sides: wider
+   than it is high on an ordinary laptop screen, as a tablet held sideways is. */
+:root[data-layout='laptop'] .desk {
+  grid-template-columns: minmax(40px, 1fr) minmax(0, var(--sheet, 1320px)) minmax(40px, 1fr);
+}
+
+/* The sheet has edges here, and runs from the top of the window to its foot. */
+:root[data-layout='laptop'] .page {
+  grid-column: 2;
+  padding: 6px 50px 4px 28px;
+  background: var(--paper);
+  border: solid var(--rule);
+  border-width: 0 1px;
+}
+
+/* ── Course, Library and Settings: the same typography, each set as a page of its own ── */
+
+.front {
+  background: var(--paper);
+}
+
+.front-body {
+  /* Positioned, so that what is laid out of sight in a long list (the file field) scrolls with
+     the list and does not make the whole document longer than the window. */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 0 max(var(--margin), (100% - var(--column)) / 2) 24px;
+}
+
+.front-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.front-title h1 {
+  margin: 0;
+  padding-left: var(--track-title);
+  font-size: var(--text-title);
+  font-weight: 400;
+  letter-spacing: var(--track-title);
+  text-transform: uppercase;
+}
+
+/* The menu: Course, Library and Settings are three pages under one head. Their
+   three titles stand at the top of each; the page shown has the title's ink and the double
+   rule under it, the two others are in graphite and lead to their pages. */
+.front-title.menu {
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0 48px;
+}
+
+.front-title.menu h1,
+.menu-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 0 0 var(--track-title);
+  font-size: var(--text-title);
+  font-weight: 400;
+  line-height: var(--lead);
+  letter-spacing: var(--track-title);
+  text-transform: uppercase;
+}
+
+.menu-word {
+  color: var(--graphite);
+}
+
+.front-title.menu h1::after {
+  content: '';
+  width: 64px;
+  height: 3px;
+  margin: 12px var(--track-title) 0 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+/* A narrow window (the app beside another): the three titles a size smaller, so that they fit. */
+@media (max-width: 760px) {
+  .front {
+    --text-title: var(--text-head);
+    --margin: 24px;
+  }
+
+  .front-title.menu {
+    gap: 0 24px;
+  }
+
+  /* Room for the marks before the lines. */
+  .course .stages {
+    padding-left: 24px;
+  }
+}
+
+/* A phone held upright: the three titles of the menu fit at the size of the text, tracked as
+   a label is. The titles of the pages under Settings (Reference, Technical, About) go with them. */
+@media (max-width: 520px) {
+  .front-title.menu,
+  .front-body > .front-title {
+    --text-title: var(--text);
+    --track-title: var(--track-label);
+  }
+
+  .front-title.menu {
+    gap: 0 16px;
+  }
+}
+
+.double-rule {
+  width: 64px;
+  height: 3px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.front h2 {
+  margin: 0;
+  padding: 0 0 8px;
+}
+
+.settings h2 {
+  border-bottom: 1px solid var(--rule);
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 64px;
+  align-items: start;
+}
+
+/* A column holds its sections one under the other. Held upright there is one column, and the
+   sections stand in it in the same order: the first column's, then the second's. */
+.settings-columns .column {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+/* From a section's last row to the next one's line it is then as far as from a stage of the course to the next. */
+.settings-columns section {
+  padding-bottom: 8px;
+}
+
+:root[data-layout='tablet-portrait'] .settings-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 16px;
+  min-height: var(--touch);
+}
+
+/* The label is level with the first line of the value, however many lines the value takes: a
+   line of text in the middle of a row's height. */
+.row > :first-child {
+  padding-top: 11px; /* fitted */
+}
+
+/* A phone held upright: less room for a row's label, so that its value has the more. */
+@media (max-width: 520px) {
+  .row {
+    grid-template-columns: 132px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+}
+
+.row-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  min-height: var(--touch);
+}
+
+/* What is said in a row, not chosen: the room over and under it that a line in a row has. */
+.row-value > .status-text:not(.note, .credits) {
+  padding: 12px 0;
+}
+
+/* As high as a row with one line, and with the room of one over and under it when it says why it cannot be read. */
+#data-kept {
+  padding: 11px 0; /* fitted */
+}
+
+/* A value with a step down and a step up, like the tempo in the margin. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -16px;
+}
+
+.stepper-value {
+  min-width: 62px;
+  text-align: center;
+}
+
+/* A row with a line of its own under the choice: what is said of the choice. It stands 24 px under
+   it, and the next row 44 px under the remark, as under any line (docs/UI.md §2). */
+.row.noted .row-value {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  row-gap: 0;
+}
+
+.row.noted .note {
+  flex-basis: 100%;
+  margin-top: -8px;
+  padding-bottom: 12px;
+  font-size: var(--text-small);
+}
+
+/* A word to touch in the remark: the line under it stands no further off for its 44 px. */
+.row.noted .note .label-link {
+  margin: 0 0 -12px 16px;
+}
+
+.row.noted .note:empty {
+  display: none;
+}
+
+/* A remark with nothing over it stands on the line of the row's name. */
+.row.noted .row-value:not(:has(> :not([hidden], .note))) .note {
+  margin-top: 0;
+  padding-bottom: 0;
+}
+
+/* The word that leads to the calibration stands 24 px after what is chosen. */
+#open-calibration {
+  margin-left: 4px;
+}
+
+/* Where there is nothing to choose (no cable: the iPad) the line stands alone, level with its label. */
+#settings-plays[hidden] + #plays-note {
+  margin-top: 0;
+  padding-bottom: 0;
+}
+
+/* The tempo in Settings is the metronome mark between its two steps. */
+.stepper-value.tempo-value {
+  display: flex;
+}
+
+/* The ways on to other pages, at the end of a section: each a word with an arrow. */
+.further {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 32px;
+}
+
+/* The pages that help, one to a line, their arrows under one another where the values of the
+   rows above begin. */
+.ways {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 174px;
+}
+
+.ways .label-link {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* After a row: the label's line as far under the row's as another row's would be. */
+.row + .ways {
+  margin-top: 2px; /* fitted */
+}
+
+/* What is said in a row in the size of the text, with nothing to choose: as high as a choice. */
+.row-value > .only {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+/* About (docs/UI.md §8): one column as wide as a line reads well, in the size of the text. It
+   begins with a row and no heading: the row stands where a heading does on the pages beside it. */
+.about .front-body {
+  gap: 16px;
+}
+
+.about-text {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 696px;
+  margin: 0 auto;
+}
+
+/* Technical (docs/UI.md §8): one group of rows, lying in a column as wide as that of About. */
+.technical-rows {
+  width: 100%;
+  max-width: 696px;
+  margin: 0 auto;
+}
+
+:root[data-layout='tablet-portrait'] .technical-rows {
+  max-width: none;
+}
+
+.about h2 {
+  border-bottom: 1px solid var(--rule);
+}
+
+.about .further {
+  padding-top: 8px;
+}
+
+/* A text that comes with the app (src/ui/reading.js): a file that is no Markdown is shown as
+   it is written, its lines broken only where the page is narrower than they are. */
+.reading pre {
+  margin: 0 0 32px;
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: var(--lead);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* The list of the pieces is a table of six columns: none of them the widest by rule. */
+.reading .manual-text {
+  max-width: 920px;
+}
+
+.reading .manual-text td:first-child {
+  width: auto;
+}
+
+/* The manual (src/ui/manual.js): one column as wide as a line reads well, the page's own type. */
+.manual .front-body {
+  outline: none; /* it has the focus only for the keys that scroll it */
+}
+
+.manual .front-title h1 {
+  text-align: center;
+}
+
+.manual-mark {
+  color: var(--graphite);
+}
+
+.manual-text {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  line-height: var(--lead-read);
+}
+
+.manual-text :is(p, ul, ol, table) {
+  margin: 0 0 16px;
+}
+
+.manual-text :is(ul, ol) {
+  padding: 0 0 0 24px;
+}
+
+.manual-text li {
+  margin: 0 0 8px;
+}
+
+.manual-text li > :is(p, ul, ol) {
+  margin: 8px 0 0;
+}
+
+.manual-text li::marker {
+  color: var(--graphite);
+}
+
+.front .manual-text h2 {
+  margin: 0;
+  padding: 24px 0 8px;
+  font-size: var(--text-head);
+  line-height: var(--lead);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.manual-text code {
+  font-family: inherit;
+}
+
+.manual-text table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.manual-text :is(th, td) {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.manual-text th {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.manual-text td:first-child {
+  width: 36%;
+}
+
+/* A mention of another section, or an address: in the line, its touch reaching over the lines beside it. */
+.manual-ref {
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--played);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* The sections by name, as the Library lists its pieces: a line for each. */
+.manual-text .manual-sections {
+  padding: 0;
+  list-style: none;
+}
+
+.manual-sections li {
+  margin: 0;
+}
+
+.manual-sections button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.manual-sections button > :first-child {
+  color: var(--graphite);
+}
+
+.manual-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 24px 0 32px;
+}
+
+.manual-foot .label-link:last-child {
+  text-align: right;
+}
+
+/* Data: things done, not chosen, so each is a word underlined like a link; what came of it
+   is said in a sentence under the section, at the size of the page's text. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+}
+
+/* The question before the records are cleared has a line of its own, its two answers under it. */
+#records-ask {
+  flex-basis: 100%;
+  padding-top: 12px;
+}
+
+.data-message {
+  margin: 0;
+  padding: 8px 0 0;
+}
+
+.data-message:empty {
+  display: none;
+}
+
+/* The licences: a name in small capitals, as a row's label stands, and beside it a paragraph. */
+.credits {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 12px 0 0;
+  line-height: var(--lead-read);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.credits dt {
+  padding-top: 7px; /* fitted: on the paragraph's first line of writing */
+  font-size: var(--text-label);
+  letter-spacing: var(--track-label);
+  line-height: var(--lead);
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+
+.credits dd {
+  margin: 0;
+}
+
+/* ── The sound spectrum (docs/UI.md §8): a picture as large as the window leaves it, and beside
+   it, or under it with the tablet upright, what the app makes of the sound ── */
+
+.spectrum {
+  --heard: #C08A2E;
+  --heat-faint: #D6B068;
+  --heat-loud: #9E2B1E;
+  --key-white: #FFFDF6;
+  --key-black: var(--ink);
+}
+
+:root[data-paper='night'] .spectrum {
+  --heat-faint: #7A3A2C;
+  --heat-loud: #D09A45;
+  --key-white: #A69D8D;
+  --key-black: #131110;
+}
+
+.spectrum .running-head {
+  position: relative;
+}
+
+.spectrum h1 {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--graphite);
+  white-space: nowrap;
+}
+
+.spectrum-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 32px;
+  padding: 0 32px 16px;
+}
+
+.spectrum-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.spectrum-picture {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+}
+
+.spectrum-picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The strip of keys: its touch is higher than it is drawn. */
+#spectrum-keys {
+  position: absolute;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.spectrum-trouble {
+  position: absolute;
+  top: 48px;
+  left: 40px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.spectrum-trouble[hidden] {
+  display: none;
+}
+
+.spectrum-trouble .status-text {
+  padding: 4px 12px;
+  background: var(--paper);
+}
+
+/* What is wrong is said in red pencil, as on the score. */
+.spectrum-trouble .clips {
+  color: var(--red);
+}
+
+/* Three things to set, each a word and its choices, in one row. */
+.looks {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-top: 8px;
+}
+
+.look {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  white-space: nowrap;
+}
+
+.spectrum-side {
+  flex: none;
+  width: 232px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow: auto;
+}
+
+.spectrum ol,
+.spectrum ul,
+.spectrum dl,
+.spectrum dd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spectrum .heard {
+  position: relative;
+}
+
+.spectrum .heard p {
+  position: absolute;
+  top: 8px;
+  margin: 0;
+}
+
+.spectrum .heard li {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  height: 32px;
+}
+
+.spectrum .heard i {
+  height: 7px;
+  background: linear-gradient(var(--ink), var(--ink)) left / calc(var(--share, 0) * 100%) 100% no-repeat var(--rule);
+}
+
+.spectrum .heard li[data-empty] i {
+  visibility: hidden;
+}
+
+.spectrum .heard li > :last-child {
+  text-align: right;
+  font-size: var(--text-small);
+  color: var(--graphite);
+}
+
+.spectrum section > .status-text {
+  margin: 0;
+  line-height: var(--lead-read);
+}
+
+/* Two lines, so that nothing under it moves with what it says. */
+.spectrum .became {
+  min-height: 3em;
+  margin: 0;
+  line-height: var(--lead-read);
+}
+
+.spectrum .lines li,
+.spectrum .uses {
+  font-size: var(--text-small);
+  font-style: italic;
+  line-height: var(--lead-read);
+  color: var(--graphite);
+}
+
+.spectrum .lines li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spectrum .lines li[hidden] {
+  display: none;
+}
+
+.spectrum .lines svg {
+  flex: none;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.spectrum .lines .counts,
+.spectrum .lines .unclear {
+  stroke: var(--red);
+}
+
+.spectrum .lines .room {
+  stroke: var(--graphite);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.spectrum .lines .clear {
+  fill: var(--red);
+  stroke: none;
+}
+
+.spectrum .lines .struck {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.spectrum[data-longer] .lines .own {
+  display: none;
+}
+
+.spectrum:not([data-room]) .lines .measured,
+.spectrum[data-room] .lines .unmeasured {
+  display: none;
+}
+
+.spectrum .uses div {
+  display: flex;
+  gap: 4px;
+}
+
+/* Upright: the four parts beside one another, under the picture. */
+:root[data-layout='tablet-portrait'] .spectrum-body {
+  flex-direction: column;
+  gap: 16px;
+}
+
+:root[data-layout='tablet-portrait'] .spectrum-side {
+  width: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr 1fr;
+  gap: 32px;
+  overflow: visible;
+}
+
+:root[data-layout='tablet-portrait'] .looks {
+  column-gap: 0;
+}
+
+:root[data-layout='tablet-portrait'] .look {
+  gap: 8px;
+}
+
+/* ── Calibration (docs/UI.md §8): the key to play and what is said of it, the picture over the
+   piano's keys as large as the window leaves it, and a foot ── */
+
+.calibration-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 32px 16px;
+}
+
+/* As high as the most that is said here, so that the picture stands still. */
+.calibration-top {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 32px;
+  min-height: 112px;
+}
+
+.calibration-ask {
+  min-width: 140px;
+}
+
+.calibration-ask p,
+.calibration-said p,
+.calibration-foot p {
+  margin: 0;
+}
+
+/* The key to play is read from the piano, as the letter of a drill is. */
+.calibration-key {
+  font-size: 54px;
+  line-height: 1.1;
+}
+
+.calibration-said p {
+  max-width: 34em;
+  line-height: var(--lead-read);
+}
+
+/* What is said of a key begins level with its name. */
+.calibration-ask:not([hidden]) + .calibration-said {
+  padding-top: 24px;
+}
+
+/* Where no key is asked for, what has come of it stands in the key's place. */
+.calibration-ask[hidden] + .calibration-said {
+  grid-column: 1 / 3;
+}
+
+.spectrum .calibration-said h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-title);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.calibration-words {
+  display: flex;
+  gap: 32px;
+  white-space: nowrap;
+}
+
+.calibration-top .calibration-words {
+  height: var(--touch);
+  margin-top: 16px;
+}
+
+#calibration-keys {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.calibration-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: var(--touch);
+  margin-top: 8px;
+}
+
+.calibration-foot canvas {
+  flex: none;
+  width: 340px;
+  height: 24px;
+}
+
+.calibration-foot .calibration-words {
+  margin-left: auto;
+}
+
+/* Upright: the words under what is said. */
+:root[data-layout='tablet-portrait'] .calibration-top {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  min-height: 176px;
+}
+
+:root[data-layout='tablet-portrait'] .calibration-top .calibration-words {
+  grid-column: 1 / 3;
+  margin: 0;
+}
+
+:root[data-layout='tablet-portrait'] .calibration-ask:not([hidden]) ~ .calibration-words {
+  grid-column: 2;
+}
+
+/* And in the foot, where they and the line beside them need more than one row. */
+:root[data-layout='tablet-portrait'] .calibration-foot {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+:root[data-layout='tablet-portrait'] .calibration-foot p {
+  flex: 1 0 320px;
+}
+
+:root[data-layout='tablet-portrait'] .calibration-foot canvas {
+  width: 240px;
+}
+
+/* A window narrower than a tablet: two and two. */
+@media (max-width: 760px) {
+  .spectrum .spectrum-body {
+    overflow: auto;
+    padding: 0 24px 16px;
+  }
+
+  .spectrum .spectrum-left {
+    flex: none;
+  }
+
+  .spectrum .spectrum-picture {
+    flex: none;
+    height: 420px;
+  }
+
+  .spectrum h1 {
+    display: none;
+  }
+
+  .calibration-body {
+    overflow: auto;
+    padding: 0 24px 16px;
+  }
+
+  .calibration-words {
+    flex-wrap: wrap;
+    column-gap: 24px;
+    row-gap: 0;
+  }
+
+  .calibration-top .calibration-words {
+    height: auto;
+  }
+
+  :root[data-layout='tablet-portrait'] .spectrum-side {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.status-text {
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--graphite);
+}
+
+/* ── The Library: a list of four names, and the page of the one that is open (docs/UI.md §3) ── */
+
+/* The Library is set on the course's grid: the list begins at the same height under the titles
+   and at the same edge as the course's and the rows of Settings, a name to a line. What is in a
+   name stands further in. Beside the list, from one line down the page, stands what the open
+   name holds. */
+.contents {
+  --hang: 48px;
+  --list: 280px;
+}
+
+/* The course's page and the Library stand on one screen: the titles closer to the list, and less room under it. */
+.course .front-body,
+.contents .front-body {
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.shelves,
+.grades,
+.pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shelves {
+  position: relative;
+  flex: 1 0 auto;
+}
+
+.shelf-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  min-height: var(--touch);
+}
+
+.shelf-name {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--text-head);
+  font-weight: 400;
+}
+
+.shelf-open {
+  min-height: var(--touch);
+  font-size: inherit;
+  text-align: left;
+}
+
+/* What was opened under a name ends, and the next name stands apart from it. */
+.grades {
+  margin-bottom: 24px;
+}
+
+/* The levels of the collection, under its name and further in: the numeral, and the level's name as far in as a page is. */
+.grade-open {
+  position: relative;
+  top: 1.5px; /* fitted: the smaller type's line of writing, 44 px under the larger's */
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding-left: 16px;
+  text-align: left;
+}
+
+.grade-numeral {
+  flex: none;
+  width: 32px;
+}
+
+.shelf.open .shelf-open,
+.grade.open .grade-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* The page of the open name: under the name, further in; the next name stands apart from it. */
+.shelf-page {
+  margin-bottom: 24px;
+  padding: 0 0 0 var(--hang);
+}
+
+.shelf-page[hidden] {
+  display: none;
+}
+
+.grade > .shelf-page {
+  padding-left: calc(2 * var(--hang));
+}
+
+/* Lying, it stands beside the list and moves by itself, the list staying where it is. */
+@media (min-width: 761px) {
+  :root:not([data-layout='tablet-portrait']) .shelf-head,
+  :root:not([data-layout='tablet-portrait']) .grade-open {
+    width: var(--list);
+  }
+
+  :root:not([data-layout='tablet-portrait']) .shelf-page {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--list) + 56px);
+    right: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    margin-bottom: 0;
+    padding: 0 0 32px 48px;
+    /* Where the page is longer than the window its last line fades at the edge: there is more below. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  }
+
+  :root:not([data-layout='tablet-portrait']) .shelf-page::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* One piece: its title and composer, which open it; where it was played, its days as a row of
+   dots and a small arrow at the end of the line, which open its record under the line. */
+.piece-line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: var(--touch);
+}
+
+.piece {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 12px 0 0;
+  text-align: left;
+}
+
+/* The piece on the page, brought into sight as the Library opens: clear of the edges, where the last line fades. */
+.piece[aria-current] {
+  scroll-margin-block: 48px;
+}
+
+.piece-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.piece-composer,
+.piece-bars,
+.pieces-empty,
+.add-note,
+.contents-message,
+.remarks {
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.piece-composer {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* How long it is, after the composer as if in one line with it; a long name is cut before it. */
+.piece-bars {
+  flex: none;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.piece-composer + .piece-bars {
+  margin-left: -8px;
+}
+
+.leader {
+  flex: 1;
+  min-width: 24px;
+  border-bottom: 1px dotted var(--graphite);
+  transform: translateY(-4px);
+}
+
+/* The end of a line that was played: the whole of it is the control, as high as the line. */
+.record-toggle {
+  flex: none;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  margin-left: auto;
+  padding: 4px 0 0 24px;
+}
+
+.record-toggle[aria-expanded='true'] .fold-sign {
+  transform: scaleY(-1);
+}
+
+.dots {
+  flex: none;
+  overflow: visible;
+}
+
+.dots circle,
+.day-dot circle {
+  fill: var(--ink);
+}
+
+.dots circle.none,
+.day-dot circle.none {
+  fill: var(--graphite);
+  opacity: 0.45;
+}
+
+/* Over the rows of dots, on the line of the chosen day's name: what their two ends are. */
+.dots-title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 210px;
+  height: var(--touch);
+  margin: 0 24px 0 auto;
+  padding-bottom: 11px; /* fitted */
+}
+
+.dots-title[hidden] {
+  display: none;
+}
+
+.dots-title.away {
+  visibility: hidden;
+}
+
+/* While a list is edited a line is not a control; the word at its end is. */
+.piece-line > .label-link {
+  flex: none;
+  align-self: center;
+  justify-content: flex-end;
+}
+
+/* Under a list: the word that adds to it at the left, the word that edits it at the right. */
+.shelf-foot {
+  position: relative;
+  top: 3px; /* fitted: a label's line of writing, 44 px under the last line's */
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.shelf-foot > button {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.add-control {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .add-control:hover {
+    color: var(--red);
+  }
+}
+
+/* The file field itself is the device's own control; the words above stand for it. It stays
+   in the page, where a keyboard finds it, and out of sight. */
+.out-of-sight {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.out-of-sight:focus-visible + .add-control {
+  outline: 1px solid var(--graphite);
+  outline-offset: 2px;
+}
+
+.pieces-empty {
+  min-height: var(--touch);
+  margin: 0;
+  padding: 12px 0 0;
+  font-size: var(--text-small);
+}
+
+.pieces-empty[hidden] {
+  display: none;
+}
+
+/* What the reader of the file remarked, under the piece that is open. */
+.remarks {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px 24px;
+  font-size: var(--text-small);
+  line-height: var(--lead-read);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.remarks-label {
+  font-style: normal;
+}
+
+.add-note:empty,
+.contents-message:empty {
+  display: none;
+}
+
+.add-note {
+  max-width: 34em;
+  font-size: var(--text-small);
+}
+
+.contents-message {
+  max-width: 38em;
+  margin: 0 0 0 var(--hang);
+  font-size: var(--text-small);
+  color: var(--red);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Find, in the corner over the page: a word with its sign, and a line to write on once it is touched. */
+.find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  cursor: text;
+}
+
+.find-field {
+  width: 48px;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.find-field::placeholder {
+  color: var(--ink);
+  opacity: 1;
+  font-size: var(--text-label);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+
+.find-field:focus,
+.find-field:not(:placeholder-shown) {
+  width: 240px;
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.find-field:focus::placeholder {
+  color: transparent;
+}
+
+.find-field::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* What was found: under the name of each level, and of the player's own pieces. The first stands in the page's first line. */
+.found-head {
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 0 8px;
+}
+
+/* ── A piece's record, opened under its line in the Library (docs/UI.md §3) ── */
+
+/* The record stands in from the line, with a hairline down its left side. */
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 4px 0 24px;
+  padding: 4px 0 4px 24px;
+  border-left: 1px solid var(--rule);
+}
+
+/* Practice and Play side by side: the name, the pencil line, what is said of it. */
+.record-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.record-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* A line of the record: its name, what is said, and at its end a word to touch or a remark. */
+.record-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  min-height: 28px;
+}
+
+.record-line > :last-child {
+  margin-left: auto;
+}
+
+/* Words to touch in a line of the record: as high as a finger needs, without making the line higher. */
+.record-line button {
+  margin-top: -8px;
+  margin-bottom: -8px;
+}
+
+.record-bars {
+  display: flex;
+  margin-left: -12px;
+}
+
+.record-bars .leads {
+  padding: 0 12px;
+}
+
+/* Dropped, the last run is struck out in pencil. */
+.record .last-run s {
+  text-decoration-thickness: 1px;
+}
+
+/* The last runs as a pencil line: graphite on the paper, the newest point in ink. */
+.run-chart {
+  display: block;
+  overflow: visible;
+}
+
+.run-chart line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.run-chart polyline {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.run-chart circle {
+  fill: var(--graphite);
+}
+
+.run-chart circle.last {
+  fill: var(--ink);
+}
+
+/* ── The days of practice, in the Library (docs/UI.md §3) ──────────────── */
+
+/* A week to a line: its name, and a dot for each day under the day's letter. */
+.week {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+}
+
+.week-name {
+  flex: none;
+  width: 164px;
+}
+
+.week-days {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, var(--touch));
+}
+
+/* The letters of the days stand in the page's first line, on the open name's line of writing. */
+.weeks {
+  position: relative;
+  top: 1.5px; /* fitted: the smaller type's line of writing, 44 px under the larger's */
+  margin-bottom: 24px;
+}
+
+.week-head {
+  align-items: flex-end;
+  box-sizing: border-box;
+  padding-bottom: 12.5px; /* fitted */
+}
+
+.week-head .label {
+  padding-left: var(--track-label);
+  text-align: center;
+}
+
+.day-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--touch);
+}
+
+/* The day whose pieces are listed is ringed. */
+.day-dot .ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+/* Held upright, the page of a name lies under it: the letters of the days are on the name's own
+   line, so that the first week follows the name as any line follows another. They take no touch
+   from the name. */
+@media (min-width: 521px) {
+  :root[data-layout='tablet-portrait'] .week-head {
+    margin-top: calc(-1 * var(--touch));
+    pointer-events: none;
+  }
+}
+
+/* In a narrow window the seven days take the page's width, and the weeks go without their names. */
+@media (max-width: 520px) {
+  .weeks {
+    margin-left: calc(-1 * var(--hang));
+  }
+
+  .week-days {
+    flex: 1;
+    grid-template-columns: repeat(7, 1fr);
+  }
+
+  .week-name {
+    display: none;
+  }
+
+  .lately-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* Under the weeks, over the pieces: the name of the day that is chosen, and the title of the dots. */
+.lately-head {
+  display: flex;
+  min-height: var(--touch);
+}
+
+.lately-head[hidden] {
+  display: none;
+}
+
+.day-name {
+  min-height: var(--touch);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 0 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.day-name[hidden] {
+  display: none;
+}
+
+/* ── Notation (drawn by Verovio, src/render/) ───────────────────────────── */
+
+/* A page of music is one SVG in a leaf. The leaf that is shown fills the box; the pages next
+   to it lie under it, laid out and hidden, so that a page turn has nothing to build. */
+.systems {
+  position: relative;
+}
+
+.leaf {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.leaf.shown {
+  visibility: visible;
+}
+
+/* A size tried with two fingers grows from the upper left corner, where the music begins. */
+.leaf {
+  transform-origin: 0 0;
+}
+
+/* The keyboard strip was put away or shown (src/render/notation.js): the page keeps its size and
+   its place until the music is laid out for the new box, also where it reaches further down than
+   the box, and then its lines go to their new places. The strip comes with them. */
+.leaf.before {
+  visibility: visible;
+  pointer-events: none;
+}
+
+.systems:is([data-fitting], [data-gliding]) + .base {
+  background: none;
+}
+
+.systems + .base > .keyboard {
+  transition: opacity 200ms ease-in 100ms; /* a line of music that stood there goes first */
+}
+
+.systems[data-fitting] + .base > .keyboard:not(.leaving) {
+  opacity: 0;
+  transition: none;
+}
+
+/* The strip as it fades, over the place it has left. */
+.base > .keyboard.leaving {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* While a size is tried the music keeps to its box at the top and the bottom: it does not run
+   under the keyboard strip or the foot (it is cut there, as it is at the paper's edge). */
+.systems[data-sizing] {
+  clip-path: inset(0 -100vw 0 -100vw);
+}
+
+/* A page that is turned comes softly (src/render/notation.js): the page that
+   leaves drifts a little towards the side it leaves by and fades, the page that comes drifts
+   in from the other side and settles. Short, and never two pages of music readable at once:
+   the one is nearly gone before the other is there. */
+.systems[data-turn='next'] {
+  --turn-drift: 26px;
+}
+
+.systems[data-turn='previous'] {
+  --turn-drift: -26px;
+}
+
+.leaf.leaving {
+  visibility: visible;
+  animation: leaf-leaves calc(var(--soft-turn-ms, 280ms) * 0.4) ease-in both;
+}
+
+.leaf.arriving {
+  animation: leaf-arrives calc(var(--soft-turn-ms, 280ms) * 0.8) cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--soft-turn-ms, 280ms) * 0.2) both;
+}
+
+@keyframes leaf-leaves {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-0.5 * var(--turn-drift)));
+  }
+}
+
+@keyframes leaf-arrives {
+  from {
+    opacity: 0;
+    transform: translateX(var(--turn-drift));
+  }
+}
+
+.leaf > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Everything the renderer draws takes its colour from the paper's ink, and its words the page's face.
+   A sign at the end of a line, as the star that lets the pedal up, reaches into the margin. */
+.systems svg.definition-scale {
+  overflow: visible;
+  color: var(--ink);
+  fill: var(--ink);
+  font-family: var(--serif);
+}
+
+/* The marks of practice (docs/UI.md §4; src/render/notation.js). A note that was played
+   recedes to grey, with its stem, dots and accidental; a chord's stem with its last note. */
+.systems g.note.played,
+.systems g.chord.played {
+  color: var(--played);
+  fill: var(--played);
+}
+
+/* A finger that was worked out for the note, not printed in the score: its number is in graphite. */
+.systems g.fing.suggested {
+  color: var(--graphite);
+  fill: var(--graphite);
+}
+
+/* Finger numbers put away keep their room and are not drawn: in Play those worked out, in a lesson that asks for it all. */
+.systems g.fing {
+  transition: opacity 200ms ease;
+}
+
+.systems[data-fingering='printed'] g.fing.suggested,
+.systems[data-fingering='hidden'] g.fing {
+  opacity: 0;
+}
+
+/* The position: a soft wash behind the notes to play now, under the music. */
+.systems rect.wash {
+  fill: var(--wash);
+  fill-opacity: var(--wash-opacity);
+  stroke-width: 0;
+}
+
+/* The renderer's own sheet strokes every shape in the colour of its text, by the page's id:
+   a mark drawn here is coloured through `color`, which that rule then takes. */
+
+/* The position for the quiet page: a small pencil caret over the notes to play now. */
+.systems path.caret {
+  fill: none;
+  color: var(--red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The notes to play now, named: small italics in graphite, over the upper staff and under the lower. */
+.systems g.names text {
+  font-style: italic;
+  fill: var(--graphite);
+  stroke: none;
+}
+
+.systems g.names .sign path {
+  fill: none;
+  color: var(--graphite);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A wrong key: a hollow notehead in red pencil at the pitch that was struck, beside the right
+   one, with its sign and its ledger lines (src/render/marks.js). */
+.systems g.wrong path,
+.systems g.wrong ellipse {
+  fill: none;
+  color: var(--red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.systems g.wrong .octaves {
+  font-style: italic;
+  fill: var(--red);
+  stroke: none;
+}
+
+/* What the review of a run in Play found at a step, over the staff (src/render/marks.js): in
+   red pencil a tick with a ring on it where the step was left out or not played whole, in
+   graphite a tick with a dot before or after it where the step was early or late against the
+   click, and a comma before a step the playing paused at. */
+.systems g.step-mark {
+  color: var(--graphite);
+}
+
+.systems g.step-mark.missed {
+  color: var(--red);
+}
+
+.systems g.step-mark .tick,
+.systems g.step-mark .ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+
+.systems g.step-mark .dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Bars that are looped: a pencil bracket over them, like the bracket of a first ending, with
+   the time through in small italics at its beginning (src/render/marks.js). In the same
+   italics the tempo of a run in Play, over the bar where it changed. */
+.systems g.loop,
+.systems g.played-tempo {
+  color: var(--graphite);
+}
+
+.systems g.loop path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.systems g.loop text,
+.systems g.played-tempo text {
+  font-style: italic;
+  fill: var(--graphite);
+  stroke: none;
+}
+
+/* The tempo is the page's own (in the top row), not the file's. */
+.systems g.tempo {
+  display: none;
+}
+
+.systems g.mNum {
+  fill: var(--graphite);
+}
+
+/* The quarter note of the tempo mark, drawn by the page itself (index.html). */
+.tempo-mark .nh,
+.tempo-value .nh {
+  fill: var(--ink);
+}
+
+.tempo-mark .st,
+.tempo-value .st {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+/* While the notation library loads and lays the piece out, which takes seconds on a slow
+   tablet: a line that appears only if the wait is long enough to wonder about. */
+.systems[data-state='loading']::before {
+  content: 'The music is being set';
+  margin: 48px 0 0 22px;
+  font-style: italic;
+  color: var(--graphite);
+  opacity: 0;
+  animation: appear 0.3s 1.2s forwards;
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* What stands in the box when the music cannot be drawn. */
+.notation-note {
+  margin: 48px 0 0 22px;
+  max-width: 34em;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+
+.library-note {
+  margin: 0;
+  font-size: var(--text-small);
+  font-style: italic;
+  line-height: var(--lead-read);
+  color: var(--graphite);
+}
+
+/* ── Figures of the course (src/ui/figures.js): lines in the paper's colours ── */
+
+.fig {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--serif);
+}
+
+.f-ink { fill: var(--ink); }
+.s-ink { stroke: var(--ink); fill: none; }
+.f-gr { fill: var(--graphite); }
+.s-gr { stroke: var(--graphite); fill: none; }
+.f-played { fill: var(--played); }
+.s-played { stroke: var(--played); fill: none; }
+.f-red { fill: var(--red); }
+.s-red { stroke: var(--red); fill: none; }
+.s-rule { stroke: var(--rule); fill: none; }
+.f-wash { fill: var(--wash); }
+.fig text.it { font-style: italic; }
+.fig text.b { font-weight: 700; }
+
+/* The light on a black key's edge, in the course's drawings. */
+.fig .shine {
+  fill: var(--paper);
+}
+
+.fig .kw {
+  fill: var(--paper);
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+.fig .kb {
+  fill: var(--ink);
+}
+
+.fig .kw.lit,
+.fig .kb.lit {
+  fill: var(--wash);
+}
+
+.fig .kw.wrong,
+.fig .kb.wrong {
+  fill: color-mix(in srgb, var(--red) 32%, var(--paper));
+}
+
+.fig[data-touch] [data-pitch] {
+  cursor: pointer;
+}
+
+:root[data-paper='night'] .fig .kb {
+  fill: #0B0A09;
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+:root[data-paper='night'] .fig .shine {
+  fill: var(--graphite);
+}
+
+/* ── The course's page (docs/UI.md §9) ─────────────────────────────────── */
+
+/* The stages one to a line; the steps of the one that is open at the right of them all (under it in portrait). */
+.stages {
+  --stage-row: var(--touch);
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: calc(54% - 32px);
+}
+
+:root[data-layout='tablet-portrait'] .stages {
+  width: auto;
+}
+
+/* In a low window with a mouse the lines stand closer, the steps as the stages beside them, so that
+   the twelve stages are in sight: what is left of its height under the running head and the titles
+   and over the foot, and the 24 px before the century. */
+:root[data-layout='laptop'] .stages {
+  --stage-row: clamp(36px, (100vh - 214px) / 12, var(--touch));
+}
+
+.stage-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-height: var(--stage-row);
+}
+
+.stage-mark {
+  position: absolute;
+  left: -32px;
+  top: calc(var(--stage-row) / 2 - 9px);
+  line-height: 0;
+}
+
+/* The arrow: where the player is, in the ticks' column. */
+.stage.here > .stage-head > .stage-mark {
+  top: calc(var(--stage-row) / 2 - 4px);
+}
+
+/* The open stage's steps carry the arrow themselves. */
+.stage.here.open > .stage-head > .stage-mark {
+  visibility: hidden;
+}
+
+.stage-number {
+  flex: none;
+  min-width: 32px;
+  font-size: var(--text-head);
+}
+
+.stage-name {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--text-head);
+  font-weight: 400;
+}
+
+.stage-open {
+  min-height: var(--stage-row);
+  font-size: inherit;
+  text-align: left;
+}
+
+.stage.open .stage-open,
+.step.current .step-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* What stands beside the stages: after them, a step apart, its name where their numerals are. */
+.stage.apart {
+  margin-top: 24px;
+}
+
+/* A stage still to be written: its title in graphite, not a control. */
+.stage.locked .stage-number,
+.stage.locked .stage-name {
+  color: var(--graphite);
+}
+
+.stage.locked .stage-head {
+  align-items: center;
+}
+
+.steps {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 64px);
+  width: calc(100% * 46 / 54);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.steps[hidden] {
+  display: none;
+}
+
+/* Upright they stand under their stage's name, in two columns, down the first and then the second. */
+:root[data-layout='tablet-portrait'] .steps:not([hidden]) {
+  position: relative;
+  top: 1.5px; /* fitted: the smaller type's line of writing, 44 px under the larger's */
+  left: 0;
+  columns: 2;
+  column-gap: 48px;
+  width: auto;
+  margin: 0 0 24px 48px;
+}
+
+/* The longest stage: three columns, so that the page is no longer than the tablet. */
+:root[data-layout='tablet-portrait'] .steps.most:not([hidden]) {
+  columns: 3;
+  column-gap: 24px;
+}
+
+/* A chapter of the century has its year before it. */
+.step-year {
+  display: inline-block;
+  min-width: 48px;
+  color: var(--graphite);
+}
+
+/* More steps than the stages beside them have lines stand in two columns, down the first and then the second. */
+:root:not([data-layout='tablet-portrait']) .steps.many {
+  columns: 2;
+  column-gap: 48px;
+}
+
+.step-line {
+  position: relative;
+  break-inside: avoid;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.step-mark {
+  position: absolute;
+  left: -32px;
+  top: calc(var(--stage-row) / 2 - 9px);
+  line-height: 0;
+}
+
+.step.current .step-mark {
+  top: calc(var(--stage-row) / 2 - 4px);
+}
+
+/* Between three columns there is less room for the marks: they stand closer to their names. */
+:root[data-layout='tablet-portrait'] .steps.most .step-mark {
+  left: -24px;
+}
+
+:root[data-layout='tablet-portrait'] .steps.most .step.current .step-mark {
+  left: -28px;
+}
+
+.step-open {
+  flex: none;
+  max-width: 100%;
+  min-width: var(--touch);
+  min-height: var(--stage-row);
+  text-align: left;
+}
+
+.course-go {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.course-go .label-link {
+  white-space: nowrap;
+}
+
+/* ── A step's pages: Learn, Drill, Done (docs/UI.md §9) ────────────────── */
+
+/* The stage stands in the middle; the way back keeps to one line, and a long stage's name moves over for it. */
+.lesson .running-head {
+  gap: 16px;
+}
+
+.lesson .running-head > :first-child {
+  flex: 1 0 0;
+  min-width: max-content;
+}
+
+.lesson .running-end {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
+}
+
+/* Up and down the page scrolls; a finger moved sideways is read by the page (src/ui/swipe.js): on or back, or to the page of the menu beside. */
+#contents .front-body,
+#contents .shelf-page,
+#course .front-body,
+#settings .front-body {
+  touch-action: pan-y;
+}
+
+.lesson-body {
+  padding: 16px max(var(--margin), (100% - var(--column-read)) / 2) 16px;
+  touch-action: pan-y;
+  /* Its height is what a drill's drawings are fitted to (100cqh). */
+  container-type: size;
+}
+
+.lesson-foot {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.lesson-back .label-link,
+.lesson-on .label-link {
+  max-width: 100%;
+  min-height: var(--touch);
+  white-space: nowrap;
+}
+
+.lesson-back .ico,
+.lesson-on .ico {
+  flex: none;
+}
+
+.lesson-back .label-link > span,
+.lesson-on .label-link > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lesson-parts {
+  display: flex;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.lesson-parts .label-link {
+  min-width: 0;
+}
+
+.lesson-parts .label-link.chosen {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.lesson-on {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.dot {
+  color: var(--graphite);
+}
+
+.step-label {
+  margin: 0;
+}
+
+.step-title {
+  margin: 8px 0 16px;
+  font-size: var(--text-title);
+  font-weight: 400;
+  letter-spacing: var(--track-title);
+  text-transform: uppercase;
+  line-height: var(--lead);
+}
+
+.said {
+  margin: 0 0 16px;
+  line-height: var(--lead-read);
+  max-width: 34em;
+  text-wrap: pretty;
+}
+
+.lesson h2.label {
+  margin: 24px 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.read-aloud {
+  margin: -8px 0 8px;
+}
+
+/* Learn: leaves, no higher than the page's room. The blocks of the page are dealt out over them
+   by src/ui/spread.js, which reads from here how high a block is, the room over it (its margin)
+   and the room between columns and pictures, and writes the width of a drawing (`--drawn`). */
+.learn {
+  position: relative;
+}
+
+.learn-ruler {
+  position: absolute;
+  visibility: hidden;
+}
+
+.learn-leaf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.learn-leaf[hidden] {
+  display: none;
+}
+
+.learn-leaf.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.learn-ruler.lying,
+.learn-leaf.lying {
+  column-gap: 64px;
+}
+
+.learn-ruler.upright,
+.learn-leaf.upright {
+  column-gap: 32px;
+}
+
+.learn-top,
+.learn-below {
+  grid-column: 1 / -1;
+}
+
+.learn-top,
+.learn-column,
+.learn-below,
+.learn-ruler {
+  display: flex;
+  flex-direction: column;
+}
+
+.block {
+  margin-top: 24px;
+}
+
+.block.para {
+  margin-top: 16px;
+}
+
+.learn-column > .block:first-child,
+.learn-top > .block:first-child {
+  margin-top: 0;
+}
+
+.upright .learn-column {
+  margin-top: 16px;
+}
+
+.block .said {
+  margin: 0;
+}
+
+.lesson .block h2.label {
+  margin-top: 0;
+}
+
+.learn-head .step-title {
+  margin: 0;
+}
+
+.learn-head .read-aloud {
+  margin: 4px 0 0;
+}
+
+.learn-again {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch);
+}
+
+.learn-again .read-aloud {
+  margin: 0;
+}
+
+.drawn .fig {
+  max-width: min(100%, var(--drawn, 100%));
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.pictures .plate {
+  width: var(--drawn, 100%);
+  max-width: 100%;
+}
+
+/* Upright, the drawings stand in the middle of the page; side by side where the room is low. */
+.upright .fig {
+  margin: 0 auto;
+}
+
+.upright .pictures {
+  justify-content: center;
+}
+
+.learn-below.row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.learn-below.row > .drawn {
+  flex: none;
+  width: var(--drawn);
+  margin-top: 24px;
+}
+
+.upright .hear > .label {
+  width: 100%;
+}
+
+.fig-box {
+  margin: 0;
+}
+
+.hear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.hear > .label {
+  margin-right: 12px;
+}
+
+.hear-word {
+  min-height: var(--touch);
+}
+
+/* A recording elsewhere: in the page's own words after the loudspeaker, a line to each. */
+.recording {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The place of a picture, as wide as the page has room for (`--drawn`) and of the shape every
+   picture has. The drawing fills it (src/ui/pictures.js), without a frame. */
+.plate {
+  box-sizing: border-box;
+  aspect-ratio: 3 / 2;
+}
+
+.plate .fig {
+  width: 100%;
+  max-width: none;
+}
+
+/* While there is no drawing: a frame of two hairlines; in it, what the picture will show. */
+.plate.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 32px;
+  border: 1px solid var(--rule);
+  outline: 1px solid var(--rule);
+  outline-offset: -6px;
+  text-align: center;
+}
+
+.plate i {
+  max-width: 26em;
+  font-size: var(--text-small);
+  line-height: var(--lead-read);
+  color: var(--graphite);
+}
+
+.listen-for ul {
+  margin: 0;
+  padding-left: 16px;
+  line-height: var(--lead-read);
+}
+
+/* Drill: the words at the left, what is asked in the middle, the round's marks at the right. */
+.drill {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) 150px;
+  gap: 0 32px;
+  align-items: start;
+}
+
+/* The rhythm drill: what it asks and the values it reads side by side, the line across the page under them. */
+.drill.rhythm {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.drill.rhythm .drill-middle {
+  grid-column: 1 / -1;
+}
+
+/* The values are to look up beside the line that is played, which is the larger of the two. */
+.drill-values .fig {
+  max-width: min(100%, 480px);
+  max-height: clamp(80px, 19cqh, 200px);
+}
+
+.drill-values {
+  padding-top: 32px;
+}
+
+:root[data-layout='tablet-portrait'] .drill,
+:root[data-layout='tablet-portrait'] .drill.rhythm {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.drill-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 16px;
+}
+
+.drill.rhythm .drill-middle {
+  align-items: stretch;
+  padding-top: 8px;
+}
+
+.drill-shown {
+  min-height: 120px;
+  display: flex;
+  justify-content: center;
+}
+
+/* A staff asked from and the keys under it share the height that the rest of the page leaves
+   (`--drawn-high`): the line said, the letters and the gaps; upright, the words over them and the
+   round's marks under them as well. */
+.drill-middle {
+  --drawn-high: calc(100cqh - 100px);
+}
+
+.drill-middle:has(> .letters) {
+  --drawn-high: calc(100cqh - 160px);
+}
+
+:root[data-layout='tablet-portrait'] .drill-middle {
+  --drawn-high: calc(100cqh - 460px);
+}
+
+.drill-shown .fig {
+  max-height: calc(var(--drawn-high) * 0.6);
+}
+
+.drill-shown:has(.fig) ~ .drill-keys .fig {
+  max-height: calc(var(--drawn-high) * 0.4);
+}
+
+/* How long: the bar with its counts, and a place to press and hold under it. */
+.hold .drill-middle {
+  --drawn-high: calc(100cqh - 280px);
+}
+
+:root[data-layout='tablet-portrait'] .hold .drill-middle {
+  --drawn-high: calc(100cqh - 460px);
+}
+
+.hold .tap-pad {
+  align-self: stretch;
+  width: auto;
+}
+
+/* Cards at sight: the words and the round on top, the music across the page under them. */
+.drill.cards {
+  grid-template-columns: minmax(0, 1fr) 150px;
+}
+
+.drill.cards .drill-middle {
+  --drawn-high: calc(100cqh - 230px);
+
+  grid-column: 1 / -1;
+}
+
+:root[data-layout='tablet-portrait'] .drill.cards .drill-middle {
+  --drawn-high: calc(100cqh - 300px);
+}
+
+.cards .drill-shown {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.cards .drill-shown .fig + .fig {
+  margin-top: 8px;
+}
+
+.cards .drill-shown .fig:not(:only-child) {
+  max-height: calc(var(--drawn-high) * 0.35);
+}
+
+/* A row of finger numbers: one after another, the one to play now underlined. */
+.finger-row {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.finger-row .label {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.finger-number {
+  min-width: 48px;
+  padding-bottom: 4px;
+  font-size: var(--text-title);
+  text-align: center;
+}
+
+.finger-number.now {
+  border-bottom: 2px solid var(--red);
+}
+
+.finger-number.played {
+  color: var(--graphite);
+}
+
+/* A tune by finger numbers: its lines under each other, every line's first number under the one above. */
+.drill.tune .finger-row {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.drill.tune .finger-row .label {
+  flex-basis: auto;
+}
+
+.finger-line {
+  display: grid;
+  grid-template-columns: repeat(8, 48px);
+}
+
+/* The lines of a rhythm drill played well so far. */
+.rhythm-marks {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.drill-letter {
+  font-size: 96px;
+  line-height: 1.1;
+}
+
+.drill-said {
+  min-height: 1.5em;
+  margin: 0;
+  max-width: 34em;
+  text-align: center;
+}
+
+.drill-said.wrong {
+  color: var(--red);
+}
+
+.letters {
+  display: flex;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.letter {
+  min-width: 52px;
+  min-height: 52px;
+  font-size: var(--text-title);
+  text-align: center;
+}
+
+.letter.right {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 7px;
+}
+
+.letter.wrong {
+  color: var(--red);
+  text-decoration: line-through;
+}
+
+/* A drill with answers to choose from: the question under what it asks about, the answers in a
+   column, or side by side where all of them are short words. */
+.drill-ask {
+  margin: 0;
+  max-width: 34em;
+  text-align: center;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(100%, 420px);
+}
+
+.answers.short {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Under a figure the answers stand two by two where the page is low (the tablet lying, a laptop):
+   four of them one under the other and a figure of two staves are more than such a page holds.
+   The figure leaves them, the question and the sentence after an answer their room. */
+@container (max-height: 720px) {
+  .drill-shown:not([hidden]) ~ .answers:not(.short) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 560px);
+  }
+
+  .drill-middle:has(> .answers) .drill-shown .fig {
+    max-height: min(calc(var(--drawn-high) * 0.6), calc(100cqh - 330px)); /* fitted */
+  }
+}
+
+.answer {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--rule);
+  font-size: var(--text);
+  line-height: var(--lead-read);
+  text-align: center;
+}
+
+.answer:disabled {
+  opacity: 1;
+  color: inherit;
+}
+
+.answers.short .answer {
+  min-width: 96px;
+}
+
+.answer.right {
+  border-color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+
+.answer.wrong:disabled {
+  color: var(--red);
+  text-decoration: line-through;
+}
+
+.drill-keys {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.drill-keys .fig {
+  max-width: 560px;
+}
+
+.drill-tally {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 24px;
+}
+
+:root[data-layout='tablet-portrait'] .drill-tally {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-top: 4px;
+}
+
+.drill-count {
+  margin: 0;
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.drill-marks {
+  display: grid;
+  grid-template-columns: repeat(5, 22px);
+  gap: 8px;
+}
+
+.drill-marks span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+}
+
+.drill-end {
+  margin: 0;
+  font-size: var(--text-small);
+  font-style: italic;
+  line-height: var(--lead-read);
+  color: var(--graphite);
+}
+
+.drill-end:empty {
+  display: none;
+}
+
+/* A rhythm on one key: the tempo and its steps, Begin and Stop, the bars, a place to tap. */
+.rhythm-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.rhythm-tempo {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.rhythm-pace,
+.rhythm-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rhythm-go {
+  margin-left: auto;
+}
+
+.rhythm-line .fig {
+  width: 100%;
+  max-width: 1000px;
+  max-height: clamp(100px, 26cqh, 240px);
+  margin: 0 auto;
+}
+
+.tap-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: center;
+  width: min(100%, 520px);
+  min-height: clamp(80px, 100cqh - 500px, 150px);
+  border: 1px solid var(--ink);
+  border-bottom-width: 4px;
+  border-bottom-style: double;
+  text-align: center;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tap-pad i {
+  font-size: var(--text-small);
+  color: var(--graphite);
+}
+
+.tap-pad.down {
+  background: var(--wash);
+}
+
+/* Done: what was learnt, what to listen for, what is next. */
+.done-page {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 48px;
+}
+
+:root[data-layout='tablet-portrait'] .done-page {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.done-head {
+  grid-column: 1 / -1;
+}
+
+.rungs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rungs li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+}
+
+.rungs li:not(.passed) .rung-name {
+  color: var(--graphite);
+}
+
+.rung-when {
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.ticks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ticks li {
+  display: grid;
+  grid-template-columns: var(--touch) minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+  line-height: var(--lead-read);
+  margin-left: -16px;
+}
+
+.tick-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  margin: -9px 0 -10px; /* fitted */
+}
+
+.ticks li + li {
+  margin-top: 16px;
+}
+
+.tick-box .tick-mark {
+  display: none;
+}
+
+.tick-box[aria-pressed='true'] .tick-mark {
+  display: inline;
+}
+
+.next-title {
+  margin: 0 0 8px;
+  font-size: var(--text-head);
+}
+
+/* Go on, and Play this one again: one under the other. */
+.next-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+/* More to play: pieces of the Library, each a line to touch, written as the Library writes them. */
+.more-label {
+  margin-top: 24px;
+}
+
+.more-pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.more-piece {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 8px 0;
+  text-align: left;
+}
+
+.more-piece .piece-title,
+.more-piece .piece-composer {
+  white-space: normal;
+}
+
+/* On a Learn page, among sentences, the title has the arrow of one that leads to its piece. */
+.easier .piece-title .ico {
+  margin-left: 8px;
+  color: var(--graphite);
+}
+
+/* ── A step's piece on the score: the ways back and on at its foot ───────── */
+
+/* The one row has the way back before the playing words and the way on at its right end, where
+   the step's other pages have them. The course lays the mode of each run, so *Practice · Play*
+   is not there, and a piece of one page has no page number. */
+.foot.with-course {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+}
+
+.foot.with-course.one-page {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+
+.foot.with-course .modes,
+.foot.with-course.one-page > .pager {
+  display: none;
+}
+
+.foot.with-course > .pager {
+  margin-right: 0;
+}
+
+#course-back,
+#course-link {
+  white-space: nowrap;
+}
+
+/* The way back is no playing word: it stands further from them than they do from each other. */
+#course-back {
+  margin-right: 16px;
+}
+
+:root[data-layout='tablet-portrait'] #course-back {
+  margin-right: 8px;
+}
+
+/* With the pages there, and the next part of a long piece, *From the beginning* keeps its sign alone; in a narrower window always. */
+@media (max-width: 1240px) {
+  .foot.with-course:not(.one-page) #from-the-top span {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .foot.with-course #from-the-top span {
+    display: none;
+  }
+}
+
+/* On a small tablet held upright the run's line needs the arrows' room. In Practice the page
+   turns by itself, and a swipe turns it too. */
+@media (max-width: 800px) {
+  .foot.with-course[data-mode='practice'] .turn {
+    display: none;
+  }
+}
+
+/* A count of the run's line keeps in one piece where the line has to break. */
+#run-note > span {
+  display: inline-block;
+}
+
+/* ── The guide (src/ui/guide.js; docs/UI.md §8, *The guide*) ────────────────── */
+
+/* Over the app and under the cover: the cover turns away onto it. */
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  font-family: var(--serif);
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.guide[hidden],
+.guide-page[hidden] {
+  display: none;
+}
+
+/* A page of the guide is a page of the book: paper over the whole screen. */
+.guide-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* It turns away to the left as the cover does, its edge a hairline while it goes. */
+.guide-page.leaving {
+  transform: translateX(-100%);
+  transition: transform var(--cover-turn-ms, 320ms) cubic-bezier(0.4, 0, 0.6, 1);
+  box-shadow: 1px 0 0 var(--rule);
+}
+
+/* The page before it comes back the way it went: from out of sight (`away`) over the one that is up. */
+.guide-page.away {
+  transform: translateX(-100%);
+}
+
+.guide-page.returning {
+  transition: transform var(--cover-turn-ms, 320ms) cubic-bezier(0, 0, 0.4, 1);
+  box-shadow: 1px 0 0 var(--rule);
+}
+
+.guide-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px max(var(--margin), (100% - var(--column)) / 2) 0;
+  touch-action: pan-y;
+}
+
+/* The welcome stands a little above the middle of its page, as the cover's label does. */
+.guide-body.centred {
+  padding-top: 0;
+}
+
+.guide-body.centred::before {
+  content: '';
+  flex: 2;
+}
+
+.guide-body.centred::after {
+  content: '';
+  flex: 3;
+}
+
+.guide-read {
+  width: 100%;
+  max-width: 560px;
+  margin-top: 32px;
+}
+
+.guide-read p,
+.guide-two p,
+.guide-lede {
+  margin: 0 0 16px;
+  font-size: var(--text);
+  line-height: var(--lead-read);
+}
+
+.guide-read p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-read .guide-first {
+  margin-bottom: 24px;
+  font-size: var(--text-head);
+  line-height: var(--lead);
+  text-align: center;
+}
+
+.guide-tail {
+  flex: none;
+  margin-top: 32px;
+  fill: var(--ink);
+}
+
+/* The foot of a page of the guide: the tick in the lower left corner and the word that goes on in
+   the lower right, where a page of the score has its words: the middle of the page is the page's own. */
+.guide-foot {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 48px;
+  white-space: nowrap;
+  height: 48px;
+  padding: 0 46px 0 42px; /* fitted: level with the words of the score's top row and foot */
+}
+
+/* It keeps its corner where the page has no tick. */
+.guide-on {
+  margin-left: auto;
+}
+
+.guide-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  font-size: var(--text);
+}
+
+.guide-tick[hidden] {
+  display: none;
+}
+
+.guide-tick svg {
+  flex: none;
+}
+
+.guide-tick .ring {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.3;
+}
+
+.guide-tick .tick-mark {
+  display: none;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.guide-tick[aria-pressed='true'] .tick-mark {
+  display: inline;
+}
+
+/* The pages that explain: a sentence, then two or three parts side by side, each under a small drawing. */
+.guide-lede {
+  width: 100%;
+  max-width: 640px;
+  margin: 32px 0 0;
+  /* Two lines, also where it is one: what stands under it keeps its place from page to page. */
+  min-height: 2lh;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.guide-two {
+  width: 100%;
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 64px;
+  align-items: start;
+}
+
+.guide-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 48px;
+}
+
+:root[data-layout='tablet-portrait'] .guide-two {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Upright, three parts stand one under the other, each with its words beside its drawing. */
+:root[data-layout='tablet-portrait'] .guide-three > section {
+  display: grid;
+  grid-template: auto auto 1fr / auto minmax(0, 1fr);
+  column-gap: 32px;
+}
+
+:root[data-layout='tablet-portrait'] .guide-three h2 {
+  grid-column: 1 / -1;
+}
+
+:root[data-layout='tablet-portrait'] .guide-three .guide-draw {
+  grid-row: 2 / 4;
+}
+
+.guide-two h2 {
+  border-bottom: 1px solid var(--rule);
+}
+
+.guide-two p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-two .guide-way {
+  margin: 12px 0;
+  font-size: var(--text-head);
+  line-height: var(--lead);
+}
+
+.guide-last {
+  margin-top: 48px;
+}
+
+.guide-draw {
+  display: block;
+  margin: 16px 0 0;
+}
+
+.guide-draw .k {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.guide-draw .b {
+  fill: var(--ink);
+}
+
+.guide-draw .gr {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* A fingertip: it covers what it lies on. */
+.guide-draw .f {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* A note in ink and a played one in grey, and the wash behind what is to be played. */
+.guide-draw .n {
+  fill: var(--ink);
+}
+
+.guide-draw .p {
+  fill: var(--played);
+}
+
+.guide-draw .w {
+  fill: var(--wash);
+  opacity: var(--wash-opacity);
+}
+
+/* A bracket put away, and the word on a key. */
+.guide-draw .off {
+  stroke-dasharray: 3 4;
+}
+
+.guide-draw text {
+  fill: var(--ink);
+  font-size: var(--text-small);
+}
+
+/* The page on the loop says what the device has: the keys and the mouse on a laptop, fingers elsewhere. */
+:root[data-layout='laptop'] .by-fingers,
+:root:not([data-layout='laptop']) .by-keys {
+  display: none;
+}
+
+/* Come by itself it says what has happened, and leads to the music; among the pages of Tutorial it says what can be done. */
+.guide-page:not([data-alone]) .when-alone,
+.guide-page[data-alone] .when-asked {
+  display: none;
+}
+
+/* On the Night paper the black keys by their edge only, as on the keyboard strip. */
+:root[data-paper='night'] .guide-draw .b {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+/* Finding your way: the page of the music drawn, and what its words do beside it; upright, under it. */
+.guide-look {
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) minmax(0, 12fr);
+  column-gap: 48px;
+  align-items: start;
+  width: 100%;
+  margin-top: 32px;
+}
+
+.guide-look .fig {
+  width: 100%;
+}
+
+.guide-look dl {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr); /* fitted: the longest of the four words */
+  margin: 0;
+}
+
+.guide-look dt,
+.guide-look dd {
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.guide-look dt {
+  font-size: var(--text-label);
+  letter-spacing: var(--track-label);
+  line-height: var(--lead-read);
+  text-transform: uppercase;
+}
+
+.guide-look dd p {
+  margin: 0;
+  font-size: var(--text);
+  line-height: var(--lead-read);
+}
+
+.guide-look dd p + p {
+  margin-top: 8px;
+}
+
+:root[data-layout='tablet-portrait'] .guide-look {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 32px;
+}
+
+:root[data-layout='tablet-portrait'] .guide-look .fig {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* The Welcome's line on the terms, over the foot. */
+.guide-legal {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--margin) 8px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--text);
+  line-height: var(--lead-read);
+  color: var(--graphite);
+}
+
+/* Where the line is too long for the page it breaks between its two sentences. */
+.guide-legal span {
+  display: inline-block;
+}
+
+.guide-legal .manual-ref {
+  color: var(--ink);
+}
+
+/* Cable or microphone: under the two, the one the app listens through. */
+.guide-by {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 8px;
+  font-size: var(--text);
+  color: var(--graphite);
+}
+
+.guide-by .choices {
+  margin-left: -8px;
+}
+
+/* Where there is nothing to choose, the one way is no word to touch. */
+.guide-by .choices button:only-of-type,
+.guide-by .choices button[hidden] + span + button {
+  text-decoration: none;
+  color: var(--graphite);
+  pointer-events: none;
+}
+
+/* The course's first lesson says what the app heard of a key played now, and leads to the page on the cable and the microphone. */
+.heard-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-bottom: -8px;
+}
+
+/* In a narrow column the word stands under the line; which of the two it is does not hang on what the line says. */
+.heard-now {
+  flex: 1 1 240px; /* fitted: "Heard: a black key, by the cable" */
+  margin: 8px 0 0;
+}
